@@ -144,6 +144,69 @@ def test_parse_job_list_tolerates_missing_period(job_list_html):
     assert all(j["d_day"] is None and j["title"] for j in no_period)
 
 
+# 실제 목록(2026-12-02)의 한 줄. 마감 하루 전이면 마감일 자리에 '내일마감'이 온다.
+URGENT_ROW = """<ul id="articleList"><li class="row sortRoot">
+<span class="td_number number">1075</span>
+<span class="td_title listTypeRecruit BRNZ">
+<a href="/recruitment/recruits/3605623?pagekey=3605623&amp;listType=ING&amp;page=1" title="경북전문대학교 전기공학과 교수 초빙"><span class="title titleImageNone">경북전문대학교 전기공학과 교수 초빙</span></a>
+</span>
+<span class="infoBlock">
+<span class="td_receipt"><span class="number">26.11.18</span><span class="specialCharacter"> ~ </span><span class="hbnRED numbertext">내일마감</span></span>
+<span class="td_rdtm number">26.12.02</span>
+<span class="td_cnt number last">8300</span>
+</span>
+</li></ul>"""
+
+
+@pytest.fixture
+def dec2(monkeypatch):
+    from datetime import datetime
+    monkeypatch.setattr(scraper, "_today_kst", lambda: datetime(2026, 12, 2, tzinfo=scraper.KST))
+
+
+def test_relative_deadline_is_not_mistaken_for_start_date(dec2):
+    """회귀: '시작일 ~ 내일마감'에서 시작일을 마감일로 읽어 가장 급한 공고를 '이미 마감'으로 버렸다."""
+    [job] = scraper.parse_job_list(URGENT_ROW)
+    assert job["start_date"] == "26.11.18"
+    assert job["end_date"] == "26.12.03"
+    assert job["d_day"] == 1
+    assert job["period"] == "26.11.18 ~ 26.12.03"
+
+
+@pytest.mark.parametrize("text,expected", [
+    ("26.11.18 ~ 26.12.17", ("26.11.18", "26.12.17", "26.11.18 ~ 26.12.17")),
+    ("26.11.18 ~ 내일마감", ("26.11.18", "26.12.03", "26.11.18 ~ 26.12.03")),
+    ("26.11.18 ~ 오늘마감", ("26.11.18", "26.12.02", "26.11.18 ~ 26.12.02")),
+    ("26.11.18 ~ D-3", ("26.11.18", "26.12.05", "26.11.18 ~ 26.12.05")),
+    ("26.11.18 ~ 5일 남음", ("26.11.18", "26.12.07", "26.11.18 ~ 26.12.07")),
+    # 모르는 표기: 마감일을 지어내지도, 시작일로 대신하지도 않는다.
+    ("26.11.18 ~ 마감임박", ("26.11.18", "", "26.11.18 ~ 마감임박")),
+    ("26.12.17", ("", "26.12.17", "26.12.17")),
+    ("관련URL참조", ("", "", "")),
+    ("", ("", "", "")),
+])
+def test_parse_receipt_formats(dec2, text, expected):
+    assert scraper.parse_receipt(text) == expected
+
+
+def test_unknown_deadline_text_is_kept_open_and_reported(dec2, capsys):
+    html = URGENT_ROW.replace("내일마감", "마감임박")
+    [job] = scraper.parse_job_list(html)
+    assert job["end_date"] == "" and job["d_day"] is None, "모르는 표기를 마감으로 치면 공고가 버려진다"
+    assert "마감 표기를 해석하지 못한 공고 1건" in capsys.readouterr().out
+
+
+def test_reference_only_period_is_shown_but_always_open_uses_badge(dec2):
+    row = URGENT_ROW.split('<span class="td_receipt">')[0]
+    tail = '</span>\n<span class="td_rdtm number">26.12.02</span></span></li></ul>'
+    ref = row + '<span class="td_receipt"><span class="text">공고문참조</span>' + tail
+    always = row + '<span class="td_receipt"><span class="text">채용시까지</span>' + tail
+    [a] = scraper.parse_job_list(ref)
+    [b] = scraper.parse_job_list(always)
+    assert (a["period"], a["always_open"], a["d_day"]) == ("공고문참조", False, None)
+    assert (b["period"], b["always_open"]) == ("", True)
+
+
 def test_parse_job_list_detects_always_open(job_list_html):
     jobs = scraper.parse_job_list(job_list_html)
     assert any(j["always_open"] for j in jobs)
