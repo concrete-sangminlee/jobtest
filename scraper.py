@@ -640,7 +640,7 @@ def catch_up(gap_from: str, recent_count: int, fetcher=None,
     collected: list[dict] = []
     have: set[str] = set()
 
-    log(f"{gap_from} 이후 공백을 메우려고 진행 중 공고 목록을 읽습니다 "
+    log(f"{human_time(gap_from)} 이후 공백을 메우려고 진행 중 공고 목록을 읽습니다 "
         f"({page}페이지부터, 최대 {CATCHUP_MAX_PAGES}페이지).")
     while info["pages"] < max(0, CATCHUP_MAX_PAGES):
         if clock() >= deadline:
@@ -1464,6 +1464,18 @@ def _hours_since(iso: str) -> float:
     return (datetime.now(KST) - then).total_seconds() / 3600
 
 
+_WEEKDAYS = "월화수목금토일"
+
+
+def human_time(iso: str) -> str:
+    """'2026-11-30T03:38+09:00' → '11/30(월) 03:38'. 사람이 읽는 알림·로그용. 못 읽으면 그대로."""
+    try:
+        t = datetime.fromisoformat(iso).astimezone(KST)
+    except (TypeError, ValueError):
+        return iso
+    return f"{t.month}/{t.day}({_WEEKDAYS[t.weekday()]}) {t:%H:%M}"
+
+
 def outage_hours(health: dict) -> float:
     """수집이 성공하지 못한 시간. 성공 기록이 없으면 첫 실패부터 센다."""
     since = health.get("last_success") or health.get("failing_since")
@@ -1519,12 +1531,12 @@ def build_health_message(action: str, health: dict) -> dict:
     run_url = _run_url()
     if action == "recovered":
         text = (f"✅ *하이브레인 알림 봇이 복구되었습니다.*\n"
-                f"공고 수집이 다시 정상입니다. (이전 마지막 성공: {health.get('recovered_from') or '기록 없음'})")
+                f"공고 수집이 다시 정상입니다. (이전 마지막 성공: {human_time(health.get('recovered_from', '')) or '기록 없음'})")
         if health.get("recovered_note"):
             text += f"\n{health['recovered_note']}"
         color = "#2eb67d"
     else:
-        last_ok = health.get("last_success") or "기록 없음"
+        last_ok = human_time(health.get("last_success", "")) or "기록 없음"
         hours = int(outage_hours(health))
         text = (f"🚨 *하이브레인 공고 수집이 {hours}시간째 성공하지 못했습니다.*\n"
                 f"그동안 새 공고를 확인하지 못합니다. 수집이 되살아나면 그사이 올라온 진행 중 공고를 모아서 보냅니다.\n"
@@ -1799,7 +1811,7 @@ def main(argv: Optional[list[str]] = None) -> int:
         # 차단으로 끊겼으면 공백 시작을 기억해 두고 다음 성공 때 이어서 메운다.
         health["backfill_from"] = gap_from if info["retry"] else ""
         if info["retry"]:
-            warn(f"누락 보충이 중간에 끊겼습니다 ({info['reason']}). 다음 수집 성공 때 {gap_from}부터 이어서 메웁니다.")
+            warn(f"누락 보충이 중간에 끊겼습니다 ({info['reason']}). 다음 수집 성공 때 {human_time(gap_from)}부터 이어서 메웁니다.")
         elif not info["complete"]:
             warn(f"누락 보충이 {info['reason']} — 그보다 오래된 공고는 건너뜁니다.")
     action, outage = health_update(health, fetch_ok, fetch_error)
