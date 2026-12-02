@@ -1064,6 +1064,12 @@ def test_interrupted_catch_up_resumes_on_next_success(env, monkeypatch):
     assert env.health()["backfill_from"] == "", "다 메웠으면 기억을 지운다"
 
 
+def test_human_time_formats_for_people():
+    assert scraper.human_time("2026-11-30T03:38+09:00") == "11/30(월) 03:38"
+    assert scraper.human_time("2026-11-29T18:38+00:00") == "11/30(월) 03:38", "KST로 바꿔 보여 준다"
+    assert scraper.human_time("") == "" and scraper.human_time("garbage") == "garbage"
+
+
 def test_catchup_start_uses_earliest_unfilled_gap():
     from datetime import timedelta
     old = "2026-11-05T10:00+09:00"
