@@ -26,7 +26,9 @@ SEEN_FILE = DATA_DIR / "seen_jobs.json"
 TRACKED_FILE = DATA_DIR / "tracked_jobs.json"
 OUTBOX_FILE = DATA_DIR / "outbox.json"     # 채널별 미전송 대기열
 HEALTH_FILE = DATA_DIR / "health.json"     # 수집 연속 실패 기록 (무음 장애 방지)
-MAX_SEEN = 2000
+# 하루 신규 약 100건 기준 약 50일치. 진행 중 목록에는 몇 달씩 열려 있는 공고도 있어, 너무 짧으면
+# 기록에서 밀려난 공고가 끌어올려져 다시 보일 때 신규로 재알림된다.
+MAX_SEEN = 5000
 
 
 def _env_int(name: str, default: int) -> int:
@@ -83,16 +85,22 @@ ENRICH_MAX = _env_int("ENRICH_MAX", 30)
 
 # 발송 대기열: 채널이 오래 죽어 있어도 대기열이 무한히 커지지 않게 한다.
 OUTBOX_TTL_DAYS = _env_int("OUTBOX_TTL_DAYS", 3)
-OUTBOX_MAX_PENDING = _env_int("OUTBOX_MAX_PENDING", 500)
+# 긴 공백 뒤에는 누락 보충분과 신규가 한꺼번에 들어온다(2026-12 실측: 9일 공백 ≈ 600건).
+# 실행당 100건 × 하루 3회면 TTL(3일) 안에 다 나간다.
+OUTBOX_MAX_PENDING = _env_int("OUTBOX_MAX_PENDING", 1000)
 
 # 목록(D3NEW)은 최근 3일치만 보여준다. 마지막 성공 후 이보다 오래 지나면 그 사이 공고가
 # 목록에서 빠져 영영 못 보게 된다. 그런 공백 뒤에는 진행 중 공고 목록(ING)을 몇 페이지
 # 더 읽어 메운다. 이 사이트는 봇을 반기지 않으므로 상한을 두고 천천히 읽는다.
 LIST_WINDOW_DAYS = 3
 CATCHUP_AFTER_HOURS = _env_int("CATCHUP_AFTER_HOURS", 60)
-CATCHUP_MAX_PAGES = _env_int("CATCHUP_MAX_PAGES", 20)
+# 진행 중 목록은 1,100건 안팎(약 44페이지)이다. 상한에 닿으면 사실상 목록 전체를 읽은 것이다.
+CATCHUP_MAX_PAGES = _env_int("CATCHUP_MAX_PAGES", 45)
 CATCHUP_DELAY = _env_int("CATCHUP_DELAY", 2)
 CATCHUP_PAGE_SIZE = 25   # ING 목록 한 페이지의 공고 수 (사이트 고정값)
+# 진행 중 목록 맨 앞부분의 밀도는 3일 신규 목록과 거의 같다(2026-12 실측: 하루 약 110건 대 100건).
+# 3일 목록 건수의 이 비율 지점에서 읽기 시작하면 3일 경계보다 조금 앞에서 시작한다.
+CATCHUP_START_RATIO = 0.8
 
 # 수집 감시. 이 사이트는 실행 환경(러너 IP)에 따라 간헐적으로 접속을 거부한다.
 # 한두 번의 실패는 흔하므로 경고만 남기고, 마지막 성공 후 HEALTH_ALERT_HOURS가 지나면
@@ -365,17 +373,26 @@ def _try_method(name: str, fetch_fn, attempts: int = 0) -> tuple[Optional[str], 
     return None, reason
 
 
+# 이번 실행에서 다시 써도 소용없다고 확인된 방식. (예: ScraperAPI 키가 401로 거부됨)
+# 누락 보충처럼 요청이 여러 번 이어질 때 같은 거절을 페이지마다 반복하지 않는다. main()이 비운다.
+_DISABLED_METHODS: set[str] = set()
+
+
 def _fetch_chain(url: str, attempts: int = 0) -> str:
     """URL 하나를 ScraperAPI(키가 있으면) → 직접 요청 순서로 가져온다. 실패하면 FetchError."""
     reasons = []
     scraper_api_key = os.environ.get("SCRAPER_API_KEY", "").strip()
 
-    if scraper_api_key:
+    if scraper_api_key and "ScraperAPI" not in _DISABLED_METHODS:
         html, reason = _try_method("ScraperAPI", lambda: _fetch_via_scraperapi(scraper_api_key, url), attempts)
         if html is not None:
             return html
         reasons.append(reason)
-        log("ScraperAPI가 실패하여 직접 요청으로 폴백합니다.")
+        if reason in _PERMANENT_HINTS["ScraperAPI"].values():
+            _DISABLED_METHODS.add("ScraperAPI")
+            log("ScraperAPI가 거절해 직접 요청으로 폴백합니다. 이번 실행의 나머지 요청도 직접 보냅니다.")
+        else:
+            log("ScraperAPI가 실패하여 직접 요청으로 폴백합니다.")
 
     html, reason = _try_method("직접 요청", lambda: _fetch_direct(url), attempts)
     if html is not None:
@@ -550,55 +567,95 @@ def needs_catchup(last_success: str) -> bool:
     return hours != float("inf") and hours >= CATCHUP_AFTER_HOURS
 
 
-def catch_up(last_success: str, recent_count: int, fetcher=None) -> tuple[list[dict], dict]:
-    """마지막 성공 무렵까지 진행 중 공고 목록을 거슬러 읽는다.
+def catchup_start(health: dict) -> str:
+    """이번 성공에서 메워야 할 공백의 시작 시각. 없으면 빈 문자열.
 
-    목록은 등록/수정일 최신순이다. 최근 3일치는 신규 목록이 이미 담고 있으므로 그 앞부분은
-    건너뛰고 시작한다. 진행 중 목록은 마감된 공고가 빠져 하루 공고 수가 신규 목록의 약 1/3이다
-    (2026-11 실측: 하루 약 37건 대 약 100건). 그래서 신규 목록 건수의 1/4 지점에서 시작해
-    일부러 3일 경계보다 앞에서 읽는다. 시작 페이지가 이미 3일보다 오래된 공고뿐이면 너무
-    멀리 간 것이니 1페이지부터 다시 읽는다. 마지막 성공일 하루 전보다 오래된 공고가 나오면
-    멈춘다. 차단되거나 CATCHUP_MAX_PAGES에 닿으면 그때까지 읽은 것만 쓴다.
+    지난번 보충이 차단으로 중간에 끊겼다면(backfill_from) 그 시점부터 다시 메운다.
+    """
+    candidates = [health.get("backfill_from", "")]
+    if needs_catchup(health.get("last_success", "")):
+        candidates.append(health["last_success"])
+    parsed = []
+    for c in candidates:
+        try:
+            parsed.append((datetime.fromisoformat(c), c))
+        except (TypeError, ValueError):
+            continue
+    return min(parsed)[1] if parsed else ""
+
+
+def _upper_median(dates: list) -> datetime:
+    return sorted(dates)[len(dates) // 2]
+
+
+def catch_up(gap_from: str, recent_count: int, fetcher=None,
+             known_ids: Optional[set] = None) -> tuple[list[dict], dict]:
+    """공백 시작(gap_from) 무렵까지 진행 중 공고 목록을 거슬러 읽는다.
+
+    목록은 정렬 시각 최신순이고, 각 줄의 날짜(td_rdtm)는 대개 그 정렬 시각과 같다.
+    예외가 있다: 유료 노출(PLAT 등)이나 끌어올린 공고는 날짜는 오래됐는데 앞쪽에 섞인다
+    (2026-12 실측: 1페이지에 11/27 공고). 그래서 한 줄의 날짜로 판단하지 않고 페이지의
+    중앙값으로 판단한다. 예전에는 '페이지에 컷오프보다 오래된 줄이 하나라도 있으면 멈춤'이라
+    끌어올린 공고 하나에 걸려 6일 공백을 하나도 메우지 못하고 '완료'로 끝났다(11/29).
+
+    - 시작: 최근 3일치는 신규 목록이 이미 담고 있다. 3일 목록 건수 × CATCHUP_START_RATIO
+      지점부터 읽는다. 첫 페이지가 통째로 3일보다 오래됐으면 너무 멀리 온 것이니 페이지 번호를
+      반으로 줄여 다시 시작한다. (빈틈 없이 3일 경계 안쪽에서 시작하는 것이 중요하다)
+    - 끝: 페이지 중앙값이 (공백 시작일 - 1일)보다 오래되면, 또는 목록이 끝나면 완료.
+    - 중단: 차단되면 그때까지 읽은 것만 쓰고 retry=True. 다음 성공 때 이어서 메운다.
+      상한(CATCHUP_MAX_PAGES)에 닿으면 사실상 목록 전체를 읽은 것이라 다시 시도하지 않는다.
 
     (공고 목록, 보고용 정보)를 돌려준다.
     """
     fetch = fetcher or (lambda url: _fetch_chain(url, attempts=1))
-    since = _parse_date(last_success[:10].replace("-", "."))
+    known_ids = known_ids or set()
+    since = _parse_date(gap_from[:10].replace("-", "."))
     cutoff = (since - timedelta(days=1)) if since else None
     window_start = _today_kst() - timedelta(days=LIST_WINDOW_DAYS)
-    page = max(1, recent_count // (CATCHUP_PAGE_SIZE * 4))
-    restarted = page == 1
-    collected: list[dict] = []
-    info = {"pages": 0, "complete": False, "reason": "", "from": last_success}
+    info = {"pages": 0, "complete": False, "retry": False, "reason": "", "from": gap_from, "found": 0}
 
-    log(f"마지막 성공({last_success}) 후 {CATCHUP_AFTER_HOURS}시간 넘게 지나 누락 보충을 시작합니다 "
-        f"(최대 {CATCHUP_MAX_PAGES}페이지).")
+    if cutoff is not None and cutoff >= window_start:
+        info.update(complete=True, reason="공백이 3일 목록 안에 있음")
+        return [], info
+
+    page = max(1, int(recent_count * CATCHUP_START_RATIO) // CATCHUP_PAGE_SIZE)
+    anchored = page == 1          # 3일 경계 안쪽에서 시작했음이 확인됐는가
+    collected: list[dict] = []
+    have: set[str] = set()
+
+    log(f"{gap_from} 이후 공백을 메우려고 진행 중 공고 목록을 읽습니다 "
+        f"({page}페이지부터, 최대 {CATCHUP_MAX_PAGES}페이지).")
     while info["pages"] < max(0, CATCHUP_MAX_PAGES):
         if info["pages"]:
             time.sleep(CATCHUP_DELAY)
         try:
             rows = parse_job_list(fetch(catchup_url(page)))
         except FetchError as e:
-            info["reason"] = f"{page}페이지에서 중단: {e}"
+            info.update(retry=True, reason=f"{page}페이지에서 중단: {e}")
             break
         info["pages"] += 1
-        if not rows:
+        fresh = [r for r in rows if r["id"] not in have]
+        if not fresh:
             info.update(complete=True, reason="목록 끝")
             break
         dates = [d for d in (_parse_date(r.get("registered", "")) for r in rows) if d]
-        if not restarted and dates and max(dates) < window_start:
-            log(f"  {page}페이지가 이미 {LIST_WINDOW_DAYS}일보다 오래되어 1페이지부터 다시 읽습니다.")
-            restarted, page, collected = True, 1, []
+        if not anchored and page > 1 and dates and max(dates) < window_start:
+            page = max(1, page // 2)
+            log(f"  시작 지점이 3일 경계를 지나쳐 {page}페이지로 물러납니다.")
             continue
-        collected.extend(rows)
-        if cutoff is None or (dates and min(dates) < cutoff):
-            info.update(complete=True, reason="마지막 성공 시점까지 읽음")
+        anchored = True
+        collected.extend(fresh)
+        have.update(r["id"] for r in fresh)
+        if cutoff is None or (dates and _upper_median(dates) < cutoff):
+            info.update(complete=True, reason="공백 시작 시점까지 읽음")
             break
         page += 1
     else:
         info["reason"] = f"{CATCHUP_MAX_PAGES}페이지 상한에 닿음"
 
-    log(f"누락 보충: {info['pages']}페이지, 공고 {len(collected)}건 ({info['reason'] or '완료'})")
+    info["found"] = sum(1 for r in collected if r["id"] not in known_ids)
+    log(f"누락 보충: {info['pages']}페이지 읽음, 3일 목록에 없던 공고 {info['found']}건"
+        f" ({info['reason'] or '완료'})")
     return collected, info
 
 
@@ -766,18 +823,24 @@ def _code(text: str, limit: int = 80) -> str:
     return mrk(text, limit).replace("`", "'")
 
 
+def _registered_label(job: dict) -> str:
+    d = _parse_date(job.get("registered", ""))
+    return f"{d.month}/{d.day} 등록" if d else ""
+
+
 def _job_block(job: dict) -> dict:
     """공고 한 건을 Slack 섹션 블록으로. (기존 포맷 유지 + 정보 보강)"""
     lines = [f"> *<{job['url']}|{_link_label(job['title'])}>*"]
 
     badge = d_day_label(job)
     period = _code(job.get("period", ""))
-    if period and badge:
-        lines.append(f"> 📅 `{period}`  ｜  `{badge}`")
-    elif period:
-        lines.append(f"> 📅 `{period}`")
-    elif badge:
-        lines.append(f"> 📅 `{badge}`")
+    when = "  ｜  ".join(f"`{x}`" for x in (period, badge) if x)
+    # 수집이 막힌 동안 올라와 늦게 찾은 공고는 언제 올라온 것인지 밝힌다.
+    late = _registered_label(job) if job.get("late") else ""
+    if late:
+        when = f"{when}  ｜  _{late}_" if when else f"_{late}_"
+    if when:
+        lines.append(f"> 📅 {when}")
 
     meta = " · ".join(mrk(x, 100) for x in (job.get("org"), job.get("industry"),
                                            job.get("employment_type")) if x)
@@ -822,6 +885,9 @@ def build_slack_message(
     summary = f"🏢 하이브레인  ｜  🔔 *{total}건*의 새로운 채용공고"
     if parts > 1:
         summary += f"  ｜  이 메시지 {shown}건"
+    late = sum(1 for j in jobs if j.get("late"))
+    if late:
+        summary += f"  ｜  ⏪ 수집이 막힌 동안 올라와 늦게 찾은 공고 {late}건 포함"
 
     blocks: list[dict] = [
         {"type": "section", "text": {"type": "mrkdwn", "text": header_line}},
@@ -1043,7 +1109,7 @@ def run_capacity() -> int:
 
 OUTBOX_VERSION = 1
 SNAPSHOT_KEYS = ("id", "title", "url", "period", "start_date", "end_date",
-                 "always_open", "org", "industry", "employment_type")
+                 "always_open", "org", "industry", "employment_type", "registered", "late")
 
 
 def channel_key(url: str) -> str:
@@ -1356,6 +1422,8 @@ def load_health() -> dict:
         "last_alert": data.get("last_alert") or "",
         "alerted": bool(data.get("alerted")),
         "last_success": data.get("last_success") or "",
+        # 누락 보충이 차단으로 끊긴 공백의 시작. 다음 수집 성공 때 여기서부터 다시 메운다.
+        "backfill_from": data.get("backfill_from") or "",
         # 최근 수집 결과. 'o' 성공, 'x' 실패, 오래된 것부터.
         "recent": "".join(c for c in str(recent) if c in "ox")[-HEALTH_HISTORY:],
     }
@@ -1429,12 +1497,14 @@ def build_health_message(action: str, health: dict) -> dict:
     if action == "recovered":
         text = (f"✅ *하이브레인 알림 봇이 복구되었습니다.*\n"
                 f"공고 수집이 다시 정상입니다. (이전 마지막 성공: {health.get('recovered_from') or '기록 없음'})")
+        if health.get("recovered_note"):
+            text += f"\n{health['recovered_note']}"
         color = "#2eb67d"
     else:
         last_ok = health.get("last_success") or "기록 없음"
         hours = int(outage_hours(health))
         text = (f"🚨 *하이브레인 공고 수집이 {hours}시간째 성공하지 못했습니다.*\n"
-                f"이 상태에서는 신규 공고 알림이 나가지 않습니다.\n"
+                f"그동안 새 공고를 확인하지 못합니다. 수집이 되살아나면 그사이 올라온 진행 중 공고를 모아서 보냅니다.\n"
                 f"• 원인: {mrk(health.get('last_error', ''), 300)}\n"
                 f"• 마지막 성공: {last_ok}  ｜  연속 실패 {health['consecutive_failures']}회  ｜  {success_rate(health)}")
         color = "#e01e5a"
@@ -1475,7 +1545,8 @@ def write_report(summary: dict, report_path: str = "") -> None:
             ("수집", f"{summary.get('collected', 0)}건" if summary.get("fetch_ok") else f"실패 — {summary.get('fetch_error', '')}"),
             ("신규", f"{summary.get('new', 0)}건 (대기열 등록 {summary.get('queued', 0)}건)"),
             ("필터 제외", f"{summary.get('filtered', 0)}건"),
-            ("누락 보충", (f"{summary['catchup_pages']}페이지, 추가 {summary.get('catchup_found', 0)}건"
+            ("누락 보충", (f"{summary['catchup_pages']}페이지, 3일 목록 밖 {summary.get('catchup_found', 0)}건 "
+                          f"중 새로 보낼 공고 {summary.get('late_queued', 0)}건"
                          + ("" if summary.get("catchup_complete") else " (일부만)"))
                         if "catchup_pages" in summary else "-"),
             ("리마인더", f"{summary.get('reminders', 0)}건"),
@@ -1570,7 +1641,8 @@ def run_live(jobs: list[dict], fetch_ok: bool, urls: list[str], seen: list[str],
     kept = [j for j in kept if j not in closed]
     kept_ids = {j["id"] for j in kept}
     filtered = [j for j in claimed if j["id"] not in kept_ids]
-    summary.update(queued=len(kept), filtered=len(filtered))
+    summary.update(queued=len(kept), filtered=len(filtered),
+                   late_queued=sum(1 for j in kept if j.get("late")))
 
     # 3) 리마인더: 사이트 요청이 필요 없으니 수집이 실패한 날에도 계산한다.
     tracked = load_tracked() if (REMINDER_DAYS or TRACKED_FILE.exists()) else {}
@@ -1623,6 +1695,7 @@ def main(argv: Optional[list[str]] = None) -> int:
         mode = "test-message"   # 이전 워크플로 입력과의 호환
 
     STATE_PROBLEMS.clear()
+    _DISABLED_METHODS.clear()
     summary = {"mode": mode, "ok": False, "fetch_ok": False, "collected": 0, "new": 0,
                "queued": 0, "deferred": 0, "filtered": 0, "reminders": 0,
                "delivered": {}, "backlog": 0, "problems": [], "consecutive_failures": 0}
@@ -1689,15 +1762,21 @@ def main(argv: Optional[list[str]] = None) -> int:
     failing_since = health.get("last_success") or health.get("failing_since", "")
 
     # 목록 창(3일)보다 긴 공백 뒤라면 그 사이 공고를 더 찾아본다.
-    if fetch_ok and needs_catchup(health.get("last_success", "")):
-        extra, info = catch_up(health["last_success"], len(jobs))
+    gap_from = catchup_start(health) if fetch_ok else ""
+    if gap_from:
+        extra, info = catch_up(gap_from, len(jobs), known_ids={j["id"] for j in jobs})
+        for j in extra:
+            j["late"] = True        # 3일 목록에도 있는 공고는 merge_jobs가 3일 목록 쪽을 쓴다
         before = len(jobs)
         jobs = merge_jobs(jobs, extra)
         summary.update(collected=len(jobs), catchup_pages=info["pages"],
                        catchup_found=len(jobs) - before, catchup_complete=info["complete"])
-        if not info["complete"]:
-            warn(f"누락 보충을 끝까지 하지 못했습니다 ({info['reason']}). "
-                 f"마지막 성공({info['from']}) 무렵 공고 일부가 빠졌을 수 있습니다.")
+        # 차단으로 끊겼으면 공백 시작을 기억해 두고 다음 성공 때 이어서 메운다.
+        health["backfill_from"] = gap_from if info["retry"] else ""
+        if info["retry"]:
+            warn(f"누락 보충이 중간에 끊겼습니다 ({info['reason']}). 다음 수집 성공 때 {gap_from}부터 이어서 메웁니다.")
+        elif not info["complete"]:
+            warn(f"누락 보충이 {info['reason']} — 그보다 오래된 공고는 건너뜁니다.")
     action, outage = health_update(health, fetch_ok, fetch_error)
     summary.update(consecutive_failures=health["consecutive_failures"],
                    outage_hours=round(outage_hours(health), 1),
@@ -1720,6 +1799,9 @@ def main(argv: Optional[list[str]] = None) -> int:
     if action:
         if action == "recovered":
             health["recovered_from"] = failing_since
+            if summary.get("late_queued"):
+                health["recovered_note"] = (f"수집이 막힌 동안 올라온 진행 중 공고 {summary['late_queued']}건을 "
+                                            f"더 찾아 차례로 보냅니다.")
         if send_health_alert(action, health):
             log("상태 경보를 Slack에 보냈습니다." if action == "failing" else "복구 알림을 Slack에 보냈습니다.")
         elif action == "failing":
@@ -1728,6 +1810,7 @@ def main(argv: Optional[list[str]] = None) -> int:
             save_health(health)
             summary["problems"].append("수집 실패 경보를 Slack에 보내지 못했습니다.")
         health.pop("recovered_from", None)
+        health.pop("recovered_note", None)
 
     return finish(1 if summary["problems"] else 0)
 
