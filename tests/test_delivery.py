@@ -750,6 +750,19 @@ def test_already_closed_jobs_are_recorded_but_not_announced(env):
     assert set(env.seen()) == {"1", "2"}
 
 
+def test_job_closing_tomorrow_is_announced_not_dropped(env):
+    """회귀: 목록의 '26.11.05 ~ 내일마감'을 마감일 11/05로 읽어 '이미 마감'으로 버렸다."""
+    html = ('<ul id="articleList"><li class="row"><span class="td_title">'
+            '<a href="/recruitment/recruits/7" title="급한 공고">급한 공고</a></span>'
+            '<span class="td_receipt"><span class="number">26.11.05</span>'
+            '<span class="specialCharacter"> ~ </span><span class="hbnRED numbertext">내일마감</span></span>'
+            '<span class="td_rdtm number">26.11.12</span></li></ul>')
+    env.site["jobs"] = scraper.parse_job_list(html)
+    assert env.run() == 0
+    assert env.slack.ids_to(A) == ["7"]
+    assert "D-1" in json.dumps(env.slack.posts, ensure_ascii=False)
+
+
 # --------------------------------------------------------------------------
 # 누락 보충 (3일 목록 창보다 긴 공백 뒤)
 # --------------------------------------------------------------------------

@@ -395,6 +395,58 @@ def _clean(text: str) -> str:
     return re.sub(r"\s+", " ", text or "").strip()
 
 
+_DATE_RE = re.compile(r"\d{2,4}\.\d{1,2}\.\d{1,2}")
+# 마감이 가까우면 사이트가 마감일 대신 '내일마감' 같은 말을 쓴다. (2026-12 실측: 목록의 약 5%)
+_RELATIVE_DEADLINE_WORDS = (("오늘", 0), ("금일", 0), ("내일", 1), ("명일", 1), ("모레", 2))
+
+
+def _relative_deadline_days(text: str) -> Optional[int]:
+    """'내일마감', 'D-3', '3일 남음' 같은 상대 마감 표기를 오늘부터의 일수로. 모르면 None."""
+    t = re.sub(r"\s+", "", text or "")
+    if re.search(r"D-?DAY", t, re.I):
+        return 0
+    m = re.search(r"D-(\d{1,3})", t, re.I) or re.search(r"(\d{1,3})일(?:남음|후|전|뒤)", t)
+    if m:
+        return int(m.group(1))
+    for word, days in _RELATIVE_DEADLINE_WORDS:
+        if word in t:
+            return days
+    return None
+
+
+def parse_receipt(text: str) -> tuple[str, str, str]:
+    """목록의 접수 기간 칸을 (시작일, 마감일, 표시용 기간)으로.
+
+    형태(2026-12 실측):
+      '26.11.18 ~ 26.12.17'  시작 ~ 마감
+      '26.11.18 ~ 내일마감'   마감이 임박하면 마감일 자리에 상대 표기가 온다
+      '관련URL참조', '채용시까지', '상시' 등  날짜 없음
+    '~'가 있으면 오른쪽만 마감으로 본다. 예전에는 날짜 칸만 세어 '시작일'을 마감일로 읽었고,
+    그래서 내일 마감하는 공고가 '이미 마감'으로 분류돼 조용히 버려졌다.
+    마감을 해석하지 못하면 마감일을 비워 둔다(마감으로 보지 않는다).
+    """
+    text = _clean(text)
+    if "~" in text:
+        left, right = (part.strip() for part in text.split("~", 1))
+    else:
+        left, right = "", text
+    m = _DATE_RE.search(left)
+    start_date = m.group(0) if m else ""
+    m = _DATE_RE.search(right)
+    if m:
+        end_date = m.group(0)
+    else:
+        days = _relative_deadline_days(right) if right else None
+        end_date = (_today_kst() + timedelta(days=days)).strftime("%y.%m.%d") if days is not None else ""
+    if start_date and end_date:
+        period = f"{start_date} ~ {end_date}"
+    elif start_date:
+        period = f"{start_date} ~ {right}" if right else start_date   # 해석 못 한 마감 표기는 그대로 보여 준다
+    else:
+        period = end_date
+    return start_date, end_date, period
+
+
 def parse_job_row(li) -> Optional[dict]:
     """채용 목록의 <li.row> 하나를 구조화된 dict로 변환한다.
 
@@ -415,21 +467,14 @@ def parse_job_row(li) -> Optional[dict]:
         return None
 
     # 접수 기간 (시작 ~ 마감)
-    start_date = end_date = ""
     receipt_span = li.find("span", class_="td_receipt")
-    if receipt_span:
-        numbers = receipt_span.find_all("span", class_="number")
-        if len(numbers) >= 2:
-            start_date = _clean(numbers[0].get_text(strip=True))
-            end_date = _clean(numbers[1].get_text(strip=True))
-        elif len(numbers) == 1:
-            end_date = _clean(numbers[0].get_text(strip=True))
-
-    period = f"{start_date} ~ {end_date}" if start_date and end_date else (end_date or "")
+    receipt_text = _clean(receipt_span.get_text(" ", strip=True)) if receipt_span else ""
+    start_date, end_date, period = parse_receipt(receipt_text)
 
     # 상시채용 여부 (접수 기간 텍스트에 '상시' 등이 들어가는 경우)
-    receipt_text = _clean(receipt_span.get_text(" ", strip=True)) if receipt_span else ""
     always_open = any(k in receipt_text for k in ("상시", "수시", "채용시"))
+    if not period and receipt_text and not always_open:
+        period = receipt_text   # '공고문참조' 같은 안내는 그대로 보여 준다 (상시는 배지로 표시)
 
     # 등록/수정일. 누락 보충 때 어디까지 읽을지 판단하는 데 쓴다.
     registered_el = li.find("span", class_="td_rdtm")
@@ -468,6 +513,10 @@ def parse_job_list(html: str) -> list[dict]:
         if job and job["id"] not in seen_ids:
             seen_ids.add(job["id"])
             jobs.append(job)
+    # 새 마감 표기가 생기면 알 수 있게 남긴다. (해석 못 한 공고는 마감으로 치지 않고 그대로 보낸다)
+    odd = [j["period"] for j in jobs if "~" in j["period"] and not j["end_date"]]
+    if odd:
+        log(f"마감 표기를 해석하지 못한 공고 {len(odd)}건 (예: '{odd[0]}') — 마감일 없이 보냅니다.")
     return jobs
 
 
