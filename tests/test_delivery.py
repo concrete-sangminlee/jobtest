@@ -23,6 +23,7 @@ def no_sleep_and_fresh_breaker(monkeypatch):
     """대기 시간으로 테스트가 느려지지 않게 하고, 실행 단위 상태(차단된 방식)를 비운다."""
     monkeypatch.setattr(scraper.time, "sleep", lambda *_: None)
     scraper._DISABLED_METHODS.clear()
+    monkeypatch.setattr(scraper, "_RUN_STARTED", scraper.time.monotonic())
     yield
     scraper._DISABLED_METHODS.clear()
 
@@ -966,6 +967,55 @@ def test_catch_up_respects_page_cap_and_delay(monkeypatch):
     assert sleeps == [2, 2], "페이지 사이에 쉬지 않았다"
 
 
+def test_catch_up_stops_at_time_budget_and_asks_to_resume(monkeypatch):
+    """느린 응답이 이어져도 수집 단계 제한(12분)을 넘기지 않는다. 끊긴 것으로 보고 다음에 이어서 메운다."""
+    monkeypatch.setattr(scraper, "_today_kst", lambda: TODAY)
+    monkeypatch.setattr(scraper, "CATCHUP_TIME_BUDGET", 100)
+    now = {"t": 0.0}
+    calls = []
+
+    def slow_fetcher(url):
+        calls.append(page_of(url))
+        now["t"] += 40                                               # 페이지당 40초
+        return list_html([(page_of(url), "26.11.10")])
+
+    jobs, info = scraper.catch_up("2026-10-01T10:00+09:00", 0, slow_fetcher, clock=lambda: now["t"])
+    assert calls == [1, 2, 3], "시간 제한을 넘겨서도 계속 읽었다"
+    assert info["retry"] is True and "시간 제한" in info["reason"]
+    assert [j["id"] for j in jobs] == ["1", "2", "3"], "읽은 것은 버리지 않는다"
+
+
+def test_catch_up_respects_run_deadline(monkeypatch):
+    """목록 수집이 이미 오래 걸렸다면 보충을 길게 하지 않는다."""
+    monkeypatch.setattr(scraper, "_today_kst", lambda: TODAY)
+    monkeypatch.setattr(scraper, "_RUN_STARTED", scraper.time.monotonic() - scraper.RUN_SOFT_DEADLINE - 1)
+    jobs, info = scraper.catch_up("2026-10-01T10:00+09:00", 0,
+                                  lambda url: pytest.fail("실행 시간이 이미 넘었는데 더 읽었다"))
+    assert jobs == [] and info["retry"] is True
+
+
+def test_real_in_progress_page_parses_and_bumped_row_does_not_stop_catch_up(monkeypatch):
+    """실제 응답(2026-12-02 ING 1페이지): 유료 노출 공고가 11/27 날짜로 12/02 공고 사이에 있다."""
+    from datetime import datetime as dt
+    monkeypatch.setattr(scraper, "_today_kst", lambda: dt(2026, 12, 2, tzinfo=scraper.KST))
+    html = (Path(__file__).parent / "fixtures" / "ing_page1_20261202.html").read_text(encoding="utf-8")
+    rows = scraper.parse_job_list(html)
+    assert len(rows) == 25
+    assert sorted({r["registered"] for r in rows}) == ["26.11.27", "26.12.02"]
+    assert not [r for r in rows if r["d_day"] is not None and r["d_day"] < 0], "진행 중 공고가 마감으로 분류됐다"
+    assert [r["end_date"] for r in rows if r["id"] == "3605623"] == ["26.12.03"], "'내일마감'을 잘못 읽었다"
+
+    calls = []
+
+    def fetcher(url):
+        calls.append(page_of(url))
+        return html if page_of(url) == 1 else '<ul id="articleList"></ul>'
+
+    # 공백 시작 11/29 → 컷오프 11/28. 11/27 한 줄 때문에 1페이지에서 멈추면 안 된다.
+    jobs, info = scraper.catch_up("2026-11-29T10:00+09:00", 0, fetcher)
+    assert calls == [1, 2] and info["complete"] is True and len(jobs) == 25
+
+
 def test_catch_up_uses_site_pagination_format():
     url = scraper.catchup_url(7)
     assert url.startswith("https://hibrain.net/recruitment/recruits?page=7&")
@@ -977,7 +1027,7 @@ def test_long_gap_triggers_catch_up_and_delivers_missed_jobs(env, monkeypatch):
     env.site["jobs"] = [job(1)]
     pages = []
 
-    def chain(url, attempts=0):
+    def chain(url, attempts=0, quiet=False):
         pages.append(url)
         return list_html([(500, "26.11.01"), (501, "26.11.01")])      # 컷오프보다 오래됨 → 1페이지로 끝
 
@@ -993,7 +1043,7 @@ def test_interrupted_catch_up_resumes_on_next_success(env, monkeypatch):
     env.site["jobs"] = [job(1)]
     blocked = {"on": True}
 
-    def chain(url, attempts=0):
+    def chain(url, attempts=0, quiet=False):
         page = page_of(url)
         if page == 1:
             return list_html([(500, "26.11.08")])
@@ -1031,7 +1081,7 @@ def test_late_postings_are_labelled_and_recovery_says_what_was_found(env, monkey
     (env.dir / "seen_jobs.json").write_text('["400"]', encoding="utf-8")   # 공백 전에 이미 보낸 공고
     env.site["jobs"] = [job(1)]
     monkeypatch.setattr(scraper, "_fetch_chain",
-                        lambda url, attempts=0: list_html([(1, "26.11.12"), (400, "26.11.06"),
+                        lambda url, attempts=0, quiet=False: list_html([(1, "26.11.12"), (400, "26.11.06"),
                                                            (500, "26.11.06"), (501, "26.11.01")]))
     assert env.run() == 0
 
@@ -1055,7 +1105,7 @@ def test_late_flag_survives_the_queue(env, monkeypatch):
     seed_health(env, 70, last_success="2026-11-05T10:00+09:00")
     env.site["jobs"] = [job(1)]
     monkeypatch.setattr(scraper, "_fetch_chain",
-                        lambda url, attempts=0: list_html([(500, "26.11.06"), (501, "26.11.01")]))
+                        lambda url, attempts=0, quiet=False: list_html([(500, "26.11.06"), (501, "26.11.01")]))
     env.run()
     env.slack.posts.clear()
     env.site["error"] = "차단"

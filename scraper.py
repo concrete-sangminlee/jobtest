@@ -101,6 +101,12 @@ CATCHUP_PAGE_SIZE = 25   # ING 목록 한 페이지의 공고 수 (사이트 고
 # 진행 중 목록 맨 앞부분의 밀도는 3일 신규 목록과 거의 같다(2026-12 실측: 하루 약 110건 대 100건).
 # 3일 목록 건수의 이 비율 지점에서 읽기 시작하면 3일 경계보다 조금 앞에서 시작한다.
 CATCHUP_START_RATIO = 0.8
+# 수집 단계 전체 제한(워크플로 12분) 안에 끝나도록 보충에 쓸 시간을 제한한다. 느린 응답이 이어지면
+# 페이지당 최대 100초(ScraperAPI 70 + 직접 30)라 45페이지면 한 시간이 넘는다. 시간이 다 되면
+# 차단과 같이 '끊김'으로 보고 다음 성공 때 이어서 메운다.
+CATCHUP_TIME_BUDGET = _env_int("CATCHUP_TIME_BUDGET", 240)
+RUN_SOFT_DEADLINE = 480   # 실행 시작부터 이 시간(초)이 지나면 보충을 더 시작하지 않는다
+_RUN_STARTED = time.monotonic()
 
 # 수집 감시. 이 사이트는 실행 환경(러너 IP)에 따라 간헐적으로 접속을 거부한다.
 # 한두 번의 실패는 흔하므로 경고만 남기고, 마지막 성공 후 HEALTH_ALERT_HOURS가 지나면
@@ -334,7 +340,7 @@ def _hide_key(text: str) -> str:
     return re.sub(r"(api_key=)[^&\s]+", r"\1***", text)
 
 
-def _try_method(name: str, fetch_fn, attempts: int = 0) -> tuple[Optional[str], str]:
+def _try_method(name: str, fetch_fn, attempts: int = 0, quiet: bool = False) -> tuple[Optional[str], str]:
     """한 가지 방식(ScraperAPI 또는 직접)을 재시도와 함께 실행한다.
 
     (HTML, 실패 사유)를 반환한다. 성공하면 사유는 빈 문자열이다.
@@ -344,7 +350,8 @@ def _try_method(name: str, fetch_fn, attempts: int = 0) -> tuple[Optional[str], 
     reason = ""
     for attempt in range(1, attempts + 1):
         try:
-            log(f"{name} 시도 {attempt}/{attempts}...")
+            if not quiet:
+                log(f"{name} 시도 {attempt}/{attempts}...")
             html = fetch_fn()
         except requests.HTTPError as e:
             status = e.response.status_code if e.response is not None else None
@@ -359,7 +366,8 @@ def _try_method(name: str, fetch_fn, attempts: int = 0) -> tuple[Optional[str], 
             reason = f"{name} 네트워크 오류({type(e).__name__})"
         else:
             if _looks_like_job_list(html):
-                log(f"  {name} 성공")
+                if not quiet:
+                    log(f"  {name} 성공")
                 return html, ""
             log(f"  {name} 응답에 채용 목록이 없습니다. (차단/빈 응답 가능성)")
             reason = f"{name} 응답에 채용 목록 없음"
@@ -378,13 +386,16 @@ def _try_method(name: str, fetch_fn, attempts: int = 0) -> tuple[Optional[str], 
 _DISABLED_METHODS: set[str] = set()
 
 
-def _fetch_chain(url: str, attempts: int = 0) -> str:
-    """URL 하나를 ScraperAPI(키가 있으면) → 직접 요청 순서로 가져온다. 실패하면 FetchError."""
+def _fetch_chain(url: str, attempts: int = 0, quiet: bool = False) -> str:
+    """URL 하나를 ScraperAPI(키가 있으면) → 직접 요청 순서로 가져온다. 실패하면 FetchError.
+
+    quiet=True면 성공한 요청은 로그를 남기지 않는다. (누락 보충처럼 여러 페이지를 읽을 때)
+    """
     reasons = []
     scraper_api_key = os.environ.get("SCRAPER_API_KEY", "").strip()
 
     if scraper_api_key and "ScraperAPI" not in _DISABLED_METHODS:
-        html, reason = _try_method("ScraperAPI", lambda: _fetch_via_scraperapi(scraper_api_key, url), attempts)
+        html, reason = _try_method("ScraperAPI", lambda: _fetch_via_scraperapi(scraper_api_key, url), attempts, quiet)
         if html is not None:
             return html
         reasons.append(reason)
@@ -394,7 +405,7 @@ def _fetch_chain(url: str, attempts: int = 0) -> str:
         else:
             log("ScraperAPI가 실패하여 직접 요청으로 폴백합니다.")
 
-    html, reason = _try_method("직접 요청", lambda: _fetch_direct(url), attempts)
+    html, reason = _try_method("직접 요청", lambda: _fetch_direct(url), attempts, quiet)
     if html is not None:
         return html
     reasons.append(reason)
@@ -589,7 +600,7 @@ def _upper_median(dates: list) -> datetime:
 
 
 def catch_up(gap_from: str, recent_count: int, fetcher=None,
-             known_ids: Optional[set] = None) -> tuple[list[dict], dict]:
+             known_ids: Optional[set] = None, clock=None) -> tuple[list[dict], dict]:
     """공백 시작(gap_from) 무렵까지 진행 중 공고 목록을 거슬러 읽는다.
 
     목록은 정렬 시각 최신순이고, 각 줄의 날짜(td_rdtm)는 대개 그 정렬 시각과 같다.
@@ -602,12 +613,18 @@ def catch_up(gap_from: str, recent_count: int, fetcher=None,
       지점부터 읽는다. 첫 페이지가 통째로 3일보다 오래됐으면 너무 멀리 온 것이니 페이지 번호를
       반으로 줄여 다시 시작한다. (빈틈 없이 3일 경계 안쪽에서 시작하는 것이 중요하다)
     - 끝: 페이지 중앙값이 (공백 시작일 - 1일)보다 오래되면, 또는 목록이 끝나면 완료.
-    - 중단: 차단되면 그때까지 읽은 것만 쓰고 retry=True. 다음 성공 때 이어서 메운다.
+    - 중단: 차단되거나 시간 제한(CATCHUP_TIME_BUDGET)에 닿으면 그때까지 읽은 것만 쓰고
+      retry=True. 다음 성공 때 이어서 메운다.
       상한(CATCHUP_MAX_PAGES)에 닿으면 사실상 목록 전체를 읽은 것이라 다시 시도하지 않는다.
 
     (공고 목록, 보고용 정보)를 돌려준다.
     """
-    fetch = fetcher or (lambda url: _fetch_chain(url, attempts=1))
+    fetch = fetcher or (lambda url: _fetch_chain(url, attempts=1, quiet=True))
+    real_clock = clock is None
+    clock = clock or time.monotonic
+    deadline = clock() + max(0, CATCHUP_TIME_BUDGET)
+    if real_clock:
+        deadline = min(deadline, _RUN_STARTED + RUN_SOFT_DEADLINE)
     known_ids = known_ids or set()
     since = _parse_date(gap_from[:10].replace("-", "."))
     cutoff = (since - timedelta(days=1)) if since else None
@@ -626,6 +643,9 @@ def catch_up(gap_from: str, recent_count: int, fetcher=None,
     log(f"{gap_from} 이후 공백을 메우려고 진행 중 공고 목록을 읽습니다 "
         f"({page}페이지부터, 최대 {CATCHUP_MAX_PAGES}페이지).")
     while info["pages"] < max(0, CATCHUP_MAX_PAGES):
+        if clock() >= deadline:
+            info.update(retry=True, reason=f"시간 제한에 닿아 {page}페이지 앞에서 멈춤")
+            break
         if info["pages"]:
             time.sleep(CATCHUP_DELAY)
         try:
@@ -639,6 +659,9 @@ def catch_up(gap_from: str, recent_count: int, fetcher=None,
             info.update(complete=True, reason="목록 끝")
             break
         dates = [d for d in (_parse_date(r.get("registered", "")) for r in rows) if d]
+        if dates:
+            log(f"  {page}페이지: {len(rows)}건, {max(dates):%m/%d}~{min(dates):%m/%d} "
+                f"(중앙값 {_upper_median(dates):%m/%d})")
         if not anchored and page > 1 and dates and max(dates) < window_start:
             page = max(1, page // 2)
             log(f"  시작 지점이 3일 경계를 지나쳐 {page}페이지로 물러납니다.")
@@ -1696,6 +1719,8 @@ def main(argv: Optional[list[str]] = None) -> int:
 
     STATE_PROBLEMS.clear()
     _DISABLED_METHODS.clear()
+    global _RUN_STARTED
+    _RUN_STARTED = time.monotonic()
     summary = {"mode": mode, "ok": False, "fetch_ok": False, "collected": 0, "new": 0,
                "queued": 0, "deferred": 0, "filtered": 0, "reminders": 0,
                "delivered": {}, "backlog": 0, "problems": [], "consecutive_failures": 0}
