@@ -1,10 +1,10 @@
 {
-  "consecutive_failures": 10,
-  "failing_since": "2026-11-30T16:54+09:00",
-  "last_error": "ScraperAPI 키가 거부됨(401) — 키가 무효이거나 계정이 해지/만료됨. SCRAPER_API_KEY를 갱신하세요. / 사이트가 이 실행 환경(GitHub Actions)의 접속을 거부함(403).",
+  "consecutive_failures": 0,
+  "failing_since": "",
+  "last_error": "",
   "last_alert": "2026-12-03T13:45+09:00",
-  "alerted": true,
-  "last_success": "2026-11-30T03:38+09:00",
-  "backfill_from": "2026-11-24T00:47+09:00",
-  "recent": "oxxxxxxxxxxxxxxxxxxoxxxxxxxxxx"
+  "alerted": false,
+  "last_success": "2026-12-04T14:50+09:00",
+  "backfill_from": "",
+  "recent": "xxxxxxxxxxxxxxxxxxoxxxxxxxxxxo"
 }
