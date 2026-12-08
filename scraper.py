@@ -801,7 +801,7 @@ def enrich_jobs(jobs: list[dict], fetcher=fetch_job_detail) -> int:
     with ThreadPoolExecutor(max_workers=workers) as pool:
         details = [first] + list(pool.map(fetch_one, rest))
     enriched = 0
-    for job, detail in zip(targets, details):
+    for job, detail in zip(targets, details, strict=True):
         if not detail or detail.get("_blocked") or detail.get("_no_posting"):
             continue
         for key in ("org", "industry", "employment_type", "summary"):
@@ -1303,10 +1303,11 @@ def drain(outbox: dict, urls: list[str], seen: list[str], today: str) -> dict:
             title, color = MESSAGE_STYLE[kind]
             part_no[kind] += 1
 
-            def build(items, kind=kind, title=title, color=color):
+            def build(items, title=title, color=color, total=counts[kind],
+                      part=part_no[kind], nparts=parts[kind]):
                 return build_slack_message(
                     [hydrate(it) for it in items], title=title, color=color,
-                    total=counts[kind], part=part_no[kind], parts=parts[kind],
+                    total=total, part=part, parts=nparts,
                 )
 
             result = post_message(url, build(batch), label)

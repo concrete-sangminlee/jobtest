@@ -1,0 +1,7 @@
+# 버그로 이어지는 규칙 위주. 줄 길이는 한글 문장이 많아 보지 않는다.
+target-version = "py312"
+line-length = 120
+
+[lint]
+select = ["E", "F", "W", "B"]
+ignore = ["E501", "E731"]
