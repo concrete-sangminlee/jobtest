@@ -227,6 +227,7 @@ def test_parse_job_detail_reads_json_ld(job_detail_html):
     assert detail["employment_type"] == "강사"
     assert detail["posted"] == "2026-10-07"
     assert "국방어학원" in detail["summary"]
+    assert detail["found"] is True
 
 
 def test_parse_job_detail_drops_placeholder_employment_type():

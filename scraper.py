@@ -699,7 +699,7 @@ def parse_job_detail(html: str) -> dict:
     이 둘은 SEO용이라 사이트 개편에도 비교적 안정적이다.
     """
     soup = BeautifulSoup(html, "html.parser")
-    out = {"org": "", "industry": "", "employment_type": "", "summary": "", "posted": ""}
+    out = {"org": "", "industry": "", "employment_type": "", "summary": "", "posted": "", "found": False}
 
     for script in soup.find_all("script", type="application/ld+json"):
         try:
@@ -711,6 +711,7 @@ def parse_job_detail(html: str) -> dict:
                          and d.get("@type") == "JobPosting"), None)
         if not isinstance(data, dict) or data.get("@type") != "JobPosting":
             continue
+        out["found"] = True
 
         org = data.get("hiringOrganization")
         if isinstance(org, dict):
@@ -735,6 +736,11 @@ def parse_job_detail(html: str) -> dict:
 BLOCKED = {"_blocked": True}
 
 
+def _page_title(html: str) -> str:
+    m = re.search(r"<title[^>]*>(.*?)</title>", html or "", re.I | re.S)
+    return _clean(unescape(m.group(1)))[:60] if m else ""
+
+
 def fetch_job_detail(job_id: str) -> dict:
     """한 공고의 상세 정보를 가져온다. 실패하면 빈 dict, 차단/제한이면 BLOCKED."""
     try:
@@ -747,7 +753,12 @@ def fetch_job_detail(job_id: str) -> dict:
             log(f"  상세 보강 차단됨 (id={job_id}): HTTP {resp.status_code}")
             return BLOCKED
         resp.raise_for_status()
-        return parse_job_detail(resp.text)
+        detail = parse_job_detail(resp.text)
+        if not detail["found"]:
+            # 200인데 공고 정보가 없다: 차단/확인 페이지일 가능성이 크다. (2026-12-04: 누락 보충
+            # 31페이지 직후 상세 30건 중 28건이 이렇게 비어 있었다) 제목을 남겨 원인을 알 수 있게 한다.
+            return {"_no_posting": True, "_title": _page_title(resp.text)}
+        return detail
     except (requests.RequestException, ValueError) as e:
         log(f"  상세 보강 실패 (id={job_id}): {type(e).__name__}")
         return {}
@@ -770,25 +781,36 @@ def enrich_jobs(jobs: list[dict], fetcher=fetch_job_detail) -> int:
 
     # 첫 요청으로 차단 여부를 먼저 확인한다. 막혀 있으면 나머지를 보내지 않는다.
     first = fetcher(targets[0]["id"])
-    if first is BLOCKED or first.get("_blocked"):
-        warn(f"상세 페이지 요청이 차단되어 보강을 건너뜁니다. ({len(targets)}건은 제목·기간만으로 발송)")
+    if first is BLOCKED or first.get("_blocked") or first.get("_no_posting"):
+        why = (f"공고 정보 없는 페이지('{first.get('_title', '')}')를 받아" if first.get("_no_posting")
+               else "상세 페이지 요청이 차단되어")
+        warn(f"{why} 보강을 건너뜁니다. ({len(targets)}건은 제목·기간만으로 발송)")
         return 0
-
     rest = targets[1:]
+    stop = {"why": ""}
+
+    def fetch_one(job):
+        if stop["why"]:
+            return {}
+        d = fetcher(job["id"])
+        if d.get("_blocked") or d.get("_no_posting"):
+            stop["why"] = d.get("_title", "") or "차단"
+        return d
+
     workers = max(1, min(ENRICH_WORKERS, len(rest) or 1))
     with ThreadPoolExecutor(max_workers=workers) as pool:
-        details = [first] + list(pool.map(lambda j: fetcher(j["id"]), rest))
-
+        details = [first] + list(pool.map(fetch_one, rest))
     enriched = 0
     for job, detail in zip(targets, details):
-        if not detail or detail.get("_blocked"):
+        if not detail or detail.get("_blocked") or detail.get("_no_posting"):
             continue
         for key in ("org", "industry", "employment_type", "summary"):
             if detail.get(key):
                 job[key] = detail[key]
         if detail.get("org") or detail.get("industry"):
             enriched += 1
-
+    if stop["why"]:
+        warn(f"상세 보강 도중 공고 정보 없는 응답(차단 가능성: '{stop['why']}')을 받아 나머지 요청을 멈췄습니다.")
     log(f"상세 보강 완료: {enriched}/{len(targets)}건")
     return enriched
 
