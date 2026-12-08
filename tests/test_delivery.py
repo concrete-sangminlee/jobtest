@@ -769,6 +769,44 @@ def test_enrichment_stops_when_detail_pages_are_blocked(monkeypatch):
     assert len(calls) == 1, "차단된 뒤에도 상세 요청을 계속 보냈다"
 
 
+def test_detail_page_without_posting_data_is_flagged(monkeypatch):
+    """회귀(12/4): 200인데 공고 정보가 없는 페이지(차단/확인 페이지)를 조용히 '보강 실패'로 넘겼다."""
+    page = "<html><head><title>Request blocked</title></head><body>no</body></html>"
+    monkeypatch.setattr(scraper.requests, "get", lambda *a, **k: HTTPResp(200, page))
+    d = scraper.fetch_job_detail("1")
+    assert d.get("_no_posting") and d["_title"] == "Request blocked"
+
+
+def test_enrichment_stops_on_pages_without_posting_data(monkeypatch, capsys):
+    monkeypatch.setattr(scraper, "ENRICH", True)
+    calls = []
+
+    def fetcher(i):
+        calls.append(i)
+        return {"_no_posting": True, "_title": "Request blocked"}
+
+    assert scraper.enrich_jobs([job(i) for i in range(10)], fetcher=fetcher) == 0
+    assert len(calls) == 1
+    assert "Request blocked" in capsys.readouterr().out
+
+
+def test_enrichment_stops_midway_when_pages_turn_empty(monkeypatch, capsys):
+    monkeypatch.setattr(scraper, "ENRICH", True)
+    monkeypatch.setattr(scraper, "ENRICH_WORKERS", 1)
+    calls = []
+
+    def fetcher(i):
+        calls.append(i)
+        if len(calls) >= 3:
+            return {"_no_posting": True, "_title": "확인 페이지"}
+        return {"org": "서울대", "industry": "대학", "found": True}
+
+    jobs = [job(i) for i in range(10)]
+    assert scraper.enrich_jobs(jobs, fetcher=fetcher) == 2
+    assert len(calls) == 3, "공고 정보 없는 응답 뒤에도 요청을 계속 보냈다"
+    assert "확인 페이지" in capsys.readouterr().out
+
+
 def test_fetch_job_detail_flags_blocking(monkeypatch):
     monkeypatch.setattr(scraper.requests, "get", lambda *a, **k: HTTPResp(403))
     assert scraper.fetch_job_detail("1") is scraper.BLOCKED
