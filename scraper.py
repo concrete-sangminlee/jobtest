@@ -4,6 +4,7 @@ import json
 import math
 import os
 import re
+import threading
 import sys
 import tempfile
 import time
@@ -82,6 +83,8 @@ ENRICH = _env_bool("ENRICH", True)
 ENRICH_WORKERS = _env_int("ENRICH_WORKERS", 3)
 ENRICH_TIMEOUT = _env_int("ENRICH_TIMEOUT", 15)
 ENRICH_MAX = _env_int("ENRICH_MAX", 30)
+# 공고 정보 없는 상세 응답이 이만큼 쌓이면 차단으로 보고 보강을 멈춘다. (한두 건은 삭제된 공고일 수 있다)
+ENRICH_EMPTY_LIMIT = _env_int("ENRICH_EMPTY_LIMIT", 3)
 
 # 발송 대기열: 채널이 오래 죽어 있어도 대기열이 무한히 커지지 않게 한다.
 OUTBOX_TTL_DAYS = _env_int("OUTBOX_TTL_DAYS", 3)
@@ -781,20 +784,30 @@ def enrich_jobs(jobs: list[dict], fetcher=fetch_job_detail) -> int:
 
     # 첫 요청으로 차단 여부를 먼저 확인한다. 막혀 있으면 나머지를 보내지 않는다.
     first = fetcher(targets[0]["id"])
-    if first is BLOCKED or first.get("_blocked") or first.get("_no_posting"):
-        why = (f"공고 정보 없는 페이지('{first.get('_title', '')}')를 받아" if first.get("_no_posting")
-               else "상세 페이지 요청이 차단되어")
-        warn(f"{why} 보강을 건너뜁니다. ({len(targets)}건은 제목·기간만으로 발송)")
+    if first is BLOCKED or first.get("_blocked"):
+        warn(f"상세 페이지 요청이 차단되어 보강을 건너뜁니다. ({len(targets)}건은 제목·기간만으로 발송)")
         return 0
+    # 공고 정보 없는 200 응답은 두 가지다: 삭제·비공개 공고(사이트 기본 페이지가 온다, 한 건짜리 문제)와
+    # 차단·확인 페이지(이후 전부). 한 건으로는 구분이 안 되니 ENRICH_EMPTY_LIMIT건이 쌓이면 멈춘다.
     rest = targets[1:]
-    stop = {"why": ""}
+    state = {"empty": 1 if first.get("_no_posting") else 0, "titles": [], "stopped": False}
+    if first.get("_no_posting"):
+        state["titles"].append(first.get("_title", ""))
+    lock = threading.Lock()
 
     def fetch_one(job):
-        if stop["why"]:
-            return {}
+        with lock:
+            if state["stopped"]:
+                return {}
         d = fetcher(job["id"])
-        if d.get("_blocked") or d.get("_no_posting"):
-            stop["why"] = d.get("_title", "") or "차단"
+        with lock:
+            if d.get("_blocked"):
+                state["stopped"] = True
+            elif d.get("_no_posting"):
+                state["empty"] += 1
+                state["titles"].append(d.get("_title", ""))
+                if state["empty"] >= ENRICH_EMPTY_LIMIT:
+                    state["stopped"] = True
         return d
 
     workers = max(1, min(ENRICH_WORKERS, len(rest) or 1))
@@ -809,8 +822,11 @@ def enrich_jobs(jobs: list[dict], fetcher=fetch_job_detail) -> int:
                 job[key] = detail[key]
         if detail.get("org") or detail.get("industry"):
             enriched += 1
-    if stop["why"]:
-        warn(f"상세 보강 도중 공고 정보 없는 응답(차단 가능성: '{stop['why']}')을 받아 나머지 요청을 멈췄습니다.")
+    example = next((t for t in state["titles"] if t), "")
+    if state["stopped"]:
+        warn(f"상세 보강 도중 차단 또는 공고 정보 없는 응답이 이어져(예: '{example}') 나머지 요청을 멈췄습니다.")
+    elif state["empty"]:
+        log(f"  공고 정보 없는 상세 페이지 {state['empty']}건 (삭제·비공개 공고일 수 있음, 예: '{example}')")
     log(f"상세 보강 완료: {enriched}/{len(targets)}건")
     return enriched
 

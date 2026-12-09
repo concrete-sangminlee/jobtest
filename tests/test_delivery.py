@@ -777,20 +777,22 @@ def test_detail_page_without_posting_data_is_flagged(monkeypatch):
     assert d.get("_no_posting") and d["_title"] == "Request blocked"
 
 
-def test_enrichment_stops_on_pages_without_posting_data(monkeypatch, capsys):
+def test_one_deleted_posting_does_not_disable_enrichment(monkeypatch, capsys):
+    """회귀(12/9): 맨 앞 공고 하나가 삭제돼 사이트 기본 페이지가 오자 30건 보강을 통째로 건너뛰었다."""
     monkeypatch.setattr(scraper, "ENRICH", True)
-    calls = []
+    monkeypatch.setattr(scraper, "ENRICH_WORKERS", 1)
 
     def fetcher(i):
-        calls.append(i)
-        return {"_no_posting": True, "_title": "Request blocked"}
+        if i == "0":
+            return {"_no_posting": True, "_title": "고급두뇌를 위한 하이브레인넷(hibrain.net)"}
+        return {"org": "서울대", "industry": "대학", "found": True}
 
-    assert scraper.enrich_jobs([job(i) for i in range(10)], fetcher=fetcher) == 0
-    assert len(calls) == 1
-    assert "Request blocked" in capsys.readouterr().out
+    assert scraper.enrich_jobs([job(i) for i in range(5)], fetcher=fetcher) == 4
+    out = capsys.readouterr().out
+    assert "공고 정보 없는 상세 페이지 1건" in out and "멈췄습니다" not in out
 
 
-def test_enrichment_stops_midway_when_pages_turn_empty(monkeypatch, capsys):
+def test_enrichment_stops_after_repeated_empty_pages(monkeypatch, capsys):
     monkeypatch.setattr(scraper, "ENRICH", True)
     monkeypatch.setattr(scraper, "ENRICH_WORKERS", 1)
     calls = []
@@ -801,9 +803,8 @@ def test_enrichment_stops_midway_when_pages_turn_empty(monkeypatch, capsys):
             return {"_no_posting": True, "_title": "확인 페이지"}
         return {"org": "서울대", "industry": "대학", "found": True}
 
-    jobs = [job(i) for i in range(10)]
-    assert scraper.enrich_jobs(jobs, fetcher=fetcher) == 2
-    assert len(calls) == 3, "공고 정보 없는 응답 뒤에도 요청을 계속 보냈다"
+    assert scraper.enrich_jobs([job(i) for i in range(10)], fetcher=fetcher) == 2
+    assert len(calls) == 5, "공고 정보 없는 응답이 이어진 뒤에도 요청을 계속 보냈다"
     assert "확인 페이지" in capsys.readouterr().out
 
 
