@@ -7,3 +7,7 @@ venv/
 
 # 실행 요약 (artifact로 업로드됨)
 run_summary.json
+
+# 도구 캐시
+.pytest_cache/
+.ruff_cache/
