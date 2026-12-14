@@ -787,13 +787,31 @@ def enrich_jobs(jobs: list[dict], fetcher=fetch_job_detail) -> int:
     if first is BLOCKED or first.get("_blocked"):
         warn(f"상세 페이지 요청이 차단되어 보강을 건너뜁니다. ({len(targets)}건은 제목·기간만으로 발송)")
         return 0
-    # 공고 정보 없는 200 응답은 두 가지다: 삭제·비공개 공고(사이트 기본 페이지가 온다, 한 건짜리 문제)와
-    # 차단·확인 페이지(이후 전부). 한 건으로는 구분이 안 되니 ENRICH_EMPTY_LIMIT건이 쌓이면 멈춘다.
+    # 공고 정보 없는 200 응답(사이트 기본 페이지)은 마감됐거나 내려간 공고에서 온다. 마감일이 오늘·내일인
+    # 공고라면 자연스럽다(마감 시각이 지나면 상세가 내려간다. 2026-12-14 22:50 실행: 상위 30건이 모두
+    # 오늘 마감이라 전부 기본 페이지). 마감이 아직 먼 공고에서 이런 응답이 ENRICH_EMPTY_LIMIT건 쌓이면
+    # 차단·확인 페이지로 보고 멈춘다.
+    def expected_gone(job):
+        d = job.get("d_day")
+        return d is not None and d <= 1 and not job.get("always_open")
+
     rest = targets[1:]
-    state = {"empty": 1 if first.get("_no_posting") else 0, "titles": [], "stopped": False}
-    if first.get("_no_posting"):
-        state["titles"].append(first.get("_title", ""))
+    state = {"odd": 0, "gone": 0, "titles": [], "stopped": False}
     lock = threading.Lock()
+
+    def note(job, d):
+        if d.get("_blocked"):
+            state["stopped"] = True
+        elif d.get("_no_posting"):
+            state["titles"].append(d.get("_title", ""))
+            if expected_gone(job):
+                state["gone"] += 1
+            else:
+                state["odd"] += 1
+                if state["odd"] >= ENRICH_EMPTY_LIMIT:
+                    state["stopped"] = True
+
+    note(targets[0], first)
 
     def fetch_one(job):
         with lock:
@@ -801,20 +819,17 @@ def enrich_jobs(jobs: list[dict], fetcher=fetch_job_detail) -> int:
                 return {}
         d = fetcher(job["id"])
         with lock:
-            if d.get("_blocked"):
-                state["stopped"] = True
-            elif d.get("_no_posting"):
-                state["empty"] += 1
-                state["titles"].append(d.get("_title", ""))
-                if state["empty"] >= ENRICH_EMPTY_LIMIT:
-                    state["stopped"] = True
+            note(job, d)
         return d
 
     workers = max(1, min(ENRICH_WORKERS, len(rest) or 1))
     with ThreadPoolExecutor(max_workers=workers) as pool:
         details = [first] + list(pool.map(fetch_one, rest))
     enriched = 0
+    suspect_block = state["stopped"]
     for job, detail in zip(targets, details, strict=True):
+        if detail.get("_no_posting") and expected_gone(job) and not suspect_block:
+            job["_gone"] = True     # 마감 시각이 지나 사이트에서 내려간 공고. 알리지 않는다.
         if not detail or detail.get("_blocked") or detail.get("_no_posting"):
             continue
         for key in ("org", "industry", "employment_type", "summary"):
@@ -825,8 +840,8 @@ def enrich_jobs(jobs: list[dict], fetcher=fetch_job_detail) -> int:
     example = next((t for t in state["titles"] if t), "")
     if state["stopped"]:
         warn(f"상세 보강 도중 차단 또는 공고 정보 없는 응답이 이어져(예: '{example}') 나머지 요청을 멈췄습니다.")
-    elif state["empty"]:
-        log(f"  공고 정보 없는 상세 페이지 {state['empty']}건 (삭제·비공개 공고일 수 있음, 예: '{example}')")
+    elif state["odd"]:
+        log(f"  공고 정보 없는 상세 페이지 {state['odd']}건 (삭제·비공개 공고일 수 있음, 예: '{example}')")
     log(f"상세 보강 완료: {enriched}/{len(targets)}건")
     return enriched
 
@@ -1712,6 +1727,11 @@ def run_live(jobs: list[dict], fetch_ok: bool, urls: list[str], seen: list[str],
     closed = [j for j in kept if not j.get("always_open") and j.get("d_day") is not None and j["d_day"] < 0]
     if closed:
         log(f"이미 마감된 공고 {len(closed)}건은 알리지 않습니다.")
+    # 오늘·내일 마감인데 상세 페이지가 이미 내려간 공고: 링크가 사이트 첫 화면으로 가니 보내 봐야 쓸모없다.
+    gone = [j for j in kept if j.get("_gone") and j not in closed]
+    if gone:
+        log(f"마감 시각이 지나 사이트에서 내려간 공고 {len(gone)}건은 알리지 않습니다.")
+    closed += gone
     kept = [j for j in kept if j not in closed]
     kept_ids = {j["id"] for j in kept}
     filtered = [j for j in claimed if j["id"] not in kept_ids]
