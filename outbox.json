@@ -2,7 +2,2250 @@
   "version": 1,
   "channels": {
     "ec9b6424a7b91cae": {
-      "pending": []
+      "pending": [
+        {
+          "kind": "new",
+          "id": "3610124",
+          "queued": "2026-12-16",
+          "job": {
+            "id": "3610124",
+            "title": "근로복지공단 태백병원 약사 모집",
+            "url": "https://hibrain.net/recruitment/recruits/3610124",
+            "period": "26.12.16 ~ 26.12.28",
+            "start_date": "26.12.16",
+            "end_date": "26.12.28",
+            "always_open": false,
+            "org": "",
+            "industry": "",
+            "employment_type": "",
+            "registered": "26.12.16",
+            "late": ""
+          }
+        },
+        {
+          "kind": "new",
+          "id": "3610105",
+          "queued": "2026-12-16",
+          "job": {
+            "id": "3610105",
+            "title": "건국대학교 심리상담센터 계약직원 모집",
+            "url": "https://hibrain.net/recruitment/recruits/3610105",
+            "period": "26.12.21 ~ 26.12.28",
+            "start_date": "26.12.21",
+            "end_date": "26.12.28",
+            "always_open": false,
+            "org": "",
+            "industry": "",
+            "employment_type": "",
+            "registered": "26.12.16",
+            "late": ""
+          }
+        },
+        {
+          "kind": "new",
+          "id": "3610054",
+          "queued": "2026-12-16",
+          "job": {
+            "id": "3610054",
+            "title": "목포가톨릭대학교 대학혁신지원사업단 상담센터 계약직원 모집",
+            "url": "https://hibrain.net/recruitment/recruits/3610054",
+            "period": "26.12.15 ~ 26.12.28",
+            "start_date": "26.12.15",
+            "end_date": "26.12.28",
+            "always_open": false,
+            "org": "",
+            "industry": "",
+            "employment_type": "",
+            "registered": "26.12.16",
+            "late": ""
+          }
+        },
+        {
+          "kind": "new",
+          "id": "3610035",
+          "queued": "2026-12-16",
+          "job": {
+            "id": "3610035",
+            "title": "롯데슈퍼 컴플라이언스 경력직원 모집",
+            "url": "https://hibrain.net/recruitment/recruits/3610035",
+            "period": "26.12.15 ~ 26.12.28",
+            "start_date": "26.12.15",
+            "end_date": "26.12.28",
+            "always_open": false,
+            "org": "",
+            "industry": "",
+            "employment_type": "",
+            "registered": "26.12.16",
+            "late": ""
+          }
+        },
+        {
+          "kind": "new",
+          "id": "3610034",
+          "queued": "2026-12-16",
+          "job": {
+            "id": "3610034",
+            "title": "롯데슈퍼 경력직원 모집",
+            "url": "https://hibrain.net/recruitment/recruits/3610034",
+            "period": "26.12.15 ~ 26.12.28",
+            "start_date": "26.12.15",
+            "end_date": "26.12.28",
+            "always_open": false,
+            "org": "",
+            "industry": "",
+            "employment_type": "",
+            "registered": "26.12.16",
+            "late": ""
+          }
+        },
+        {
+          "kind": "new",
+          "id": "3610029",
+          "queued": "2026-12-16",
+          "job": {
+            "id": "3610029",
+            "title": "대구광역시 수성구 정책추진과 지방일반임기제공무원 모집",
+            "url": "https://hibrain.net/recruitment/recruits/3610029",
+            "period": "26.12.23 ~ 26.12.28",
+            "start_date": "26.12.23",
+            "end_date": "26.12.28",
+            "always_open": false,
+            "org": "",
+            "industry": "",
+            "employment_type": "",
+            "registered": "26.12.16",
+            "late": ""
+          }
+        },
+        {
+          "kind": "new",
+          "id": "3610017",
+          "queued": "2026-12-16",
+          "job": {
+            "id": "3610017",
+            "title": "국립군산대학교 첨단과학기술학부 조교 모집",
+            "url": "https://hibrain.net/recruitment/recruits/3610017",
+            "period": "26.12.16 ~ 26.12.28",
+            "start_date": "26.12.16",
+            "end_date": "26.12.28",
+            "always_open": false,
+            "org": "",
+            "industry": "",
+            "employment_type": "",
+            "registered": "26.12.16",
+            "late": ""
+          }
+        },
+        {
+          "kind": "new",
+          "id": "3610010",
+          "queued": "2026-12-16",
+          "job": {
+            "id": "3610010",
+            "title": "경산문화관광재단 직원 모집",
+            "url": "https://hibrain.net/recruitment/recruits/3610010",
+            "period": "26.12.18 ~ 26.12.28",
+            "start_date": "26.12.18",
+            "end_date": "26.12.28",
+            "always_open": false,
+            "org": "",
+            "industry": "",
+            "employment_type": "",
+            "registered": "26.12.16",
+            "late": ""
+          }
+        },
+        {
+          "kind": "new",
+          "id": "3609976",
+          "queued": "2026-12-16",
+          "job": {
+            "id": "3609976",
+            "title": "경상남도 남해군 보건소장 모집",
+            "url": "https://hibrain.net/recruitment/recruits/3609976",
+            "period": "26.12.23 ~ 26.12.28",
+            "start_date": "26.12.23",
+            "end_date": "26.12.28",
+            "always_open": false,
+            "org": "",
+            "industry": "",
+            "employment_type": "",
+            "registered": "26.12.16",
+            "late": ""
+          }
+        },
+        {
+          "kind": "new",
+          "id": "3609951",
+          "queued": "2026-12-16",
+          "job": {
+            "id": "3609951",
+            "title": "대웅제약 CH제제팀 경력직원 모집",
+            "url": "https://hibrain.net/recruitment/recruits/3609951",
+            "period": "26.12.01 ~ 26.12.28",
+            "start_date": "26.12.01",
+            "end_date": "26.12.28",
+            "always_open": false,
+            "org": "",
+            "industry": "",
+            "employment_type": "",
+            "registered": "26.12.15",
+            "late": ""
+          }
+        },
+        {
+          "kind": "new",
+          "id": "3609937",
+          "queued": "2026-12-16",
+          "job": {
+            "id": "3609937",
+            "title": "서초구육아종합지원센터 계약직원 모집",
+            "url": "https://hibrain.net/recruitment/recruits/3609937",
+            "period": "26.12.11 ~ 26.12.28",
+            "start_date": "26.12.11",
+            "end_date": "26.12.28",
+            "always_open": false,
+            "org": "",
+            "industry": "",
+            "employment_type": "",
+            "registered": "26.12.15",
+            "late": ""
+          }
+        },
+        {
+          "kind": "new",
+          "id": "3609922",
+          "queued": "2026-12-16",
+          "job": {
+            "id": "3609922",
+            "title": "국가인권위원회 군인권보호국 전문임기제공무원 모집",
+            "url": "https://hibrain.net/recruitment/recruits/3609922",
+            "period": "26.12.23 ~ 26.12.28",
+            "start_date": "26.12.23",
+            "end_date": "26.12.28",
+            "always_open": false,
+            "org": "",
+            "industry": "",
+            "employment_type": "",
+            "registered": "26.12.15",
+            "late": ""
+          }
+        },
+        {
+          "kind": "new",
+          "id": "3609915",
+          "queued": "2026-12-16",
+          "job": {
+            "id": "3609915",
+            "title": "구리시여자단기청소년쉼터 소장 모집",
+            "url": "https://hibrain.net/recruitment/recruits/3609915",
+            "period": "26.12.14 ~ 26.12.28",
+            "start_date": "26.12.14",
+            "end_date": "26.12.28",
+            "always_open": false,
+            "org": "",
+            "industry": "",
+            "employment_type": "",
+            "registered": "26.12.15",
+            "late": ""
+          }
+        },
+        {
+          "kind": "new",
+          "id": "3609889",
+          "queued": "2026-12-16",
+          "job": {
+            "id": "3609889",
+            "title": "송원대학교 보건안전관리학과 전임교원 초빙",
+            "url": "https://hibrain.net/recruitment/recruits/3609889",
+            "period": "26.12.14 ~ 26.12.28",
+            "start_date": "26.12.14",
+            "end_date": "26.12.28",
+            "always_open": false,
+            "org": "",
+            "industry": "",
+            "employment_type": "",
+            "registered": "26.12.15",
+            "late": ""
+          }
+        },
+        {
+          "kind": "new",
+          "id": "3609844",
+          "queued": "2026-12-16",
+          "job": {
+            "id": "3609844",
+            "title": "한국개발연구원 위촉연구원/초빙연구위원 모집",
+            "url": "https://hibrain.net/recruitment/recruits/3609844",
+            "period": "26.12.14 ~ 26.12.28",
+            "start_date": "26.12.14",
+            "end_date": "26.12.28",
+            "always_open": false,
+            "org": "",
+            "industry": "",
+            "employment_type": "",
+            "registered": "26.12.15",
+            "late": ""
+          }
+        },
+        {
+          "kind": "new",
+          "id": "3609814",
+          "queued": "2026-12-16",
+          "job": {
+            "id": "3609814",
+            "title": "대한상공회의소 인력개발사업단 계약직 연구원 모집",
+            "url": "https://hibrain.net/recruitment/recruits/3609814",
+            "period": "26.12.14 ~ 26.12.28",
+            "start_date": "26.12.14",
+            "end_date": "26.12.28",
+            "always_open": false,
+            "org": "",
+            "industry": "",
+            "employment_type": "",
+            "registered": "26.12.15",
+            "late": ""
+          }
+        },
+        {
+          "kind": "new",
+          "id": "3609800",
+          "queued": "2026-12-16",
+          "job": {
+            "id": "3609800",
+            "title": "성남산업진흥원 4차산업부 계약직원 모집",
+            "url": "https://hibrain.net/recruitment/recruits/3609800",
+            "period": "26.12.14 ~ 26.12.28",
+            "start_date": "26.12.14",
+            "end_date": "26.12.28",
+            "always_open": false,
+            "org": "",
+            "industry": "",
+            "employment_type": "",
+            "registered": "26.12.15",
+            "late": ""
+          }
+        },
+        {
+          "kind": "new",
+          "id": "3609796",
+          "queued": "2026-12-16",
+          "job": {
+            "id": "3609796",
+            "title": "농협대학교 직원 모집",
+            "url": "https://hibrain.net/recruitment/recruits/3609796",
+            "period": "26.12.14 ~ 26.12.28",
+            "start_date": "26.12.14",
+            "end_date": "26.12.28",
+            "always_open": false,
+            "org": "",
+            "industry": "",
+            "employment_type": "",
+            "registered": "26.12.15",
+            "late": ""
+          }
+        },
+        {
+          "kind": "new",
+          "id": "3610158",
+          "queued": "2026-12-16",
+          "job": {
+            "id": "3610158",
+            "title": "한국원자력연구원 2027년 상반기 석사후연수생·박사후연수생 공개채용",
+            "url": "https://hibrain.net/recruitment/recruits/3610158",
+            "period": "26.12.16 ~ 26.12.29",
+            "start_date": "26.12.16",
+            "end_date": "26.12.29",
+            "always_open": false,
+            "org": "",
+            "industry": "",
+            "employment_type": "",
+            "registered": "26.12.16",
+            "late": ""
+          }
+        },
+        {
+          "kind": "new",
+          "id": "3610146",
+          "queued": "2026-12-16",
+          "job": {
+            "id": "3610146",
+            "title": "춘해보건대학교 간호학과, 응급구조과, 물리치료과 교수 초빙",
+            "url": "https://hibrain.net/recruitment/recruits/3610146",
+            "period": "26.12.16 ~ 26.12.29",
+            "start_date": "26.12.16",
+            "end_date": "26.12.29",
+            "always_open": false,
+            "org": "",
+            "industry": "",
+            "employment_type": "",
+            "registered": "26.12.16",
+            "late": ""
+          }
+        },
+        {
+          "kind": "new",
+          "id": "3610103",
+          "queued": "2026-12-16",
+          "job": {
+            "id": "3610103",
+            "title": "대구가톨릭대학교병원 전임의 모집",
+            "url": "https://hibrain.net/recruitment/recruits/3610103",
+            "period": "26.12.16 ~ 26.12.29",
+            "start_date": "26.12.16",
+            "end_date": "26.12.29",
+            "always_open": false,
+            "org": "",
+            "industry": "",
+            "employment_type": "",
+            "registered": "26.12.16",
+            "late": ""
+          }
+        },
+        {
+          "kind": "new",
+          "id": "3610070",
+          "queued": "2026-12-16",
+          "job": {
+            "id": "3610070",
+            "title": "국회예산정책처 임기제공무원 채용 (분석관 2직위)",
+            "url": "https://hibrain.net/recruitment/recruits/3610070",
+            "period": "26.12.16 ~ 26.12.29",
+            "start_date": "26.12.16",
+            "end_date": "26.12.29",
+            "always_open": false,
+            "org": "",
+            "industry": "",
+            "employment_type": "",
+            "registered": "26.12.16",
+            "late": ""
+          }
+        },
+        {
+          "kind": "new",
+          "id": "3610051",
+          "queued": "2026-12-16",
+          "job": {
+            "id": "3610051",
+            "title": "국립중앙의료원 계약직 연구원 모집",
+            "url": "https://hibrain.net/recruitment/recruits/3610051",
+            "period": "26.12.14 ~ 26.12.29",
+            "start_date": "26.12.14",
+            "end_date": "26.12.29",
+            "always_open": false,
+            "org": "",
+            "industry": "",
+            "employment_type": "",
+            "registered": "26.12.16",
+            "late": ""
+          }
+        },
+        {
+          "kind": "new",
+          "id": "3610048",
+          "queued": "2026-12-16",
+          "job": {
+            "id": "3610048",
+            "title": "국립중앙의료원 일반연구원 모집",
+            "url": "https://hibrain.net/recruitment/recruits/3610048",
+            "period": "26.12.14 ~ 26.12.29",
+            "start_date": "26.12.14",
+            "end_date": "26.12.29",
+            "always_open": false,
+            "org": "",
+            "industry": "",
+            "employment_type": "",
+            "registered": "26.12.16",
+            "late": ""
+          }
+        },
+        {
+          "kind": "new",
+          "id": "3610037",
+          "queued": "2026-12-16",
+          "job": {
+            "id": "3610037",
+            "title": "서울물재생시설공단 임원 모집",
+            "url": "https://hibrain.net/recruitment/recruits/3610037",
+            "period": "26.12.15 ~ 26.12.29",
+            "start_date": "26.12.15",
+            "end_date": "26.12.29",
+            "always_open": false,
+            "org": "",
+            "industry": "",
+            "employment_type": "",
+            "registered": "26.12.16",
+            "late": ""
+          }
+        },
+        {
+          "kind": "new",
+          "id": "3610003",
+          "queued": "2026-12-16",
+          "job": {
+            "id": "3610003",
+            "title": "한국연구재단 ICT·융합연구단장 모집",
+            "url": "https://hibrain.net/recruitment/recruits/3610003",
+            "period": "26.12.15 ~ 26.12.29",
+            "start_date": "26.12.15",
+            "end_date": "26.12.29",
+            "always_open": false,
+            "org": "",
+            "industry": "",
+            "employment_type": "",
+            "registered": "26.12.16",
+            "late": ""
+          }
+        },
+        {
+          "kind": "new",
+          "id": "3609956",
+          "queued": "2026-12-16",
+          "job": {
+            "id": "3609956",
+            "title": "충북대학교병원 공공임상교수 모집",
+            "url": "https://hibrain.net/recruitment/recruits/3609956",
+            "period": "26.12.15 ~ 26.12.29",
+            "start_date": "26.12.15",
+            "end_date": "26.12.29",
+            "always_open": false,
+            "org": "",
+            "industry": "",
+            "employment_type": "",
+            "registered": "26.12.15",
+            "late": ""
+          }
+        },
+        {
+          "kind": "new",
+          "id": "3609954",
+          "queued": "2026-12-16",
+          "job": {
+            "id": "3609954",
+            "title": "청주대학교 2027학년도 1학기 1차 전임교원 초빙",
+            "url": "https://hibrain.net/recruitment/recruits/3609954",
+            "period": "26.12.15 ~ 26.12.29",
+            "start_date": "26.12.15",
+            "end_date": "26.12.29",
+            "always_open": false,
+            "org": "",
+            "industry": "",
+            "employment_type": "",
+            "registered": "26.12.16",
+            "late": ""
+          }
+        },
+        {
+          "kind": "new",
+          "id": "3609943",
+          "queued": "2026-12-16",
+          "job": {
+            "id": "3609943",
+            "title": "한국기계연구원 2026년도 제7회 기간제 근로자 공개채용",
+            "url": "https://hibrain.net/recruitment/recruits/3609943",
+            "period": "26.12.15 ~ 26.12.29",
+            "start_date": "26.12.15",
+            "end_date": "26.12.29",
+            "always_open": false,
+            "org": "",
+            "industry": "",
+            "employment_type": "",
+            "registered": "26.12.15",
+            "late": ""
+          }
+        },
+        {
+          "kind": "new",
+          "id": "3609929",
+          "queued": "2026-12-16",
+          "job": {
+            "id": "3609929",
+            "title": "대전광역시 대덕구 중리동도시재생정비지원센터 계약직원 모집",
+            "url": "https://hibrain.net/recruitment/recruits/3609929",
+            "period": "26.12.22 ~ 26.12.29",
+            "start_date": "26.12.22",
+            "end_date": "26.12.29",
+            "always_open": false,
+            "org": "",
+            "industry": "",
+            "employment_type": "",
+            "registered": "26.12.15",
+            "late": ""
+          }
+        },
+        {
+          "kind": "new",
+          "id": "3609902",
+          "queued": "2026-12-16",
+          "job": {
+            "id": "3609902",
+            "title": "명지대학교 2027학년도 1학기 비전임교원 초빙",
+            "url": "https://hibrain.net/recruitment/recruits/3609902",
+            "period": "26.12.21 ~ 26.12.29",
+            "start_date": "26.12.21",
+            "end_date": "26.12.29",
+            "always_open": false,
+            "org": "",
+            "industry": "",
+            "employment_type": "",
+            "registered": "26.12.16",
+            "late": ""
+          }
+        },
+        {
+          "kind": "new",
+          "id": "3609891",
+          "queued": "2026-12-16",
+          "job": {
+            "id": "3609891",
+            "title": "목포수산물유통센터 센터장 모집",
+            "url": "https://hibrain.net/recruitment/recruits/3609891",
+            "period": "26.12.14 ~ 26.12.29",
+            "start_date": "26.12.14",
+            "end_date": "26.12.29",
+            "always_open": false,
+            "org": "",
+            "industry": "",
+            "employment_type": "",
+            "registered": "26.12.15",
+            "late": ""
+          }
+        },
+        {
+          "kind": "new",
+          "id": "3609883",
+          "queued": "2026-12-16",
+          "job": {
+            "id": "3609883",
+            "title": "서원대학교 교수 초빙",
+            "url": "https://hibrain.net/recruitment/recruits/3609883",
+            "period": "26.12.14 ~ 26.12.29",
+            "start_date": "26.12.14",
+            "end_date": "26.12.29",
+            "always_open": false,
+            "org": "",
+            "industry": "",
+            "employment_type": "",
+            "registered": "26.12.15",
+            "late": ""
+          }
+        },
+        {
+          "kind": "new",
+          "id": "3609882",
+          "queued": "2026-12-16",
+          "job": {
+            "id": "3609882",
+            "title": "한국보건의료인국가시험원 계약직 연구원 모집",
+            "url": "https://hibrain.net/recruitment/recruits/3609882",
+            "period": "26.12.15 ~ 26.12.29",
+            "start_date": "26.12.15",
+            "end_date": "26.12.29",
+            "always_open": false,
+            "org": "",
+            "industry": "",
+            "employment_type": "",
+            "registered": "26.12.15",
+            "late": ""
+          }
+        },
+        {
+          "kind": "new",
+          "id": "3609880",
+          "queued": "2026-12-16",
+          "job": {
+            "id": "3609880",
+            "title": "백석대학교 산학협력단 충청남도 지역공동체활성화센터장 모집",
+            "url": "https://hibrain.net/recruitment/recruits/3609880",
+            "period": "26.12.21 ~ 26.12.29",
+            "start_date": "26.12.21",
+            "end_date": "26.12.29",
+            "always_open": false,
+            "org": "",
+            "industry": "",
+            "employment_type": "",
+            "registered": "26.12.15",
+            "late": ""
+          }
+        },
+        {
+          "kind": "new",
+          "id": "3609874",
+          "queued": "2026-12-16",
+          "job": {
+            "id": "3609874",
+            "title": "대전보훈병원 전문의 모집",
+            "url": "https://hibrain.net/recruitment/recruits/3609874",
+            "period": "26.12.15 ~ 26.12.29",
+            "start_date": "26.12.15",
+            "end_date": "26.12.29",
+            "always_open": false,
+            "org": "",
+            "industry": "",
+            "employment_type": "",
+            "registered": "26.12.15",
+            "late": ""
+          }
+        },
+        {
+          "kind": "new",
+          "id": "3609865",
+          "queued": "2026-12-16",
+          "job": {
+            "id": "3609865",
+            "title": "국가과학기술연구회 직원 모집",
+            "url": "https://hibrain.net/recruitment/recruits/3609865",
+            "period": "26.12.14 ~ 26.12.29",
+            "start_date": "26.12.14",
+            "end_date": "26.12.29",
+            "always_open": false,
+            "org": "",
+            "industry": "",
+            "employment_type": "",
+            "registered": "26.12.15",
+            "late": ""
+          }
+        },
+        {
+          "kind": "new",
+          "id": "3609863",
+          "queued": "2026-12-16",
+          "job": {
+            "id": "3609863",
+            "title": "경동대학교 앵커사업단 연구원 모집",
+            "url": "https://hibrain.net/recruitment/recruits/3609863",
+            "period": "26.12.16 ~ 26.12.29",
+            "start_date": "26.12.16",
+            "end_date": "26.12.29",
+            "always_open": false,
+            "org": "",
+            "industry": "",
+            "employment_type": "",
+            "registered": "26.12.16",
+            "late": ""
+          }
+        },
+        {
+          "kind": "new",
+          "id": "3609848",
+          "queued": "2026-12-16",
+          "job": {
+            "id": "3609848",
+            "title": "동강대학교 교원 초빙",
+            "url": "https://hibrain.net/recruitment/recruits/3609848",
+            "period": "26.12.14 ~ 26.12.29",
+            "start_date": "26.12.14",
+            "end_date": "26.12.29",
+            "always_open": false,
+            "org": "",
+            "industry": "",
+            "employment_type": "",
+            "registered": "26.12.15",
+            "late": ""
+          }
+        },
+        {
+          "kind": "new",
+          "id": "3609840",
+          "queued": "2026-12-16",
+          "job": {
+            "id": "3609840",
+            "title": "한국법제연구원 부연구위원 모집",
+            "url": "https://hibrain.net/recruitment/recruits/3609840",
+            "period": "26.12.14 ~ 26.12.29",
+            "start_date": "26.12.14",
+            "end_date": "26.12.29",
+            "always_open": false,
+            "org": "",
+            "industry": "",
+            "employment_type": "",
+            "registered": "26.12.15",
+            "late": ""
+          }
+        },
+        {
+          "kind": "new",
+          "id": "3609835",
+          "queued": "2026-12-16",
+          "job": {
+            "id": "3609835",
+            "title": "KAIST 디지털인문사회과학부 EFL 초빙교수 모집",
+            "url": "https://hibrain.net/recruitment/recruits/3609835",
+            "period": "26.12.14 ~ 26.12.29",
+            "start_date": "26.12.14",
+            "end_date": "26.12.29",
+            "always_open": false,
+            "org": "",
+            "industry": "",
+            "employment_type": "",
+            "registered": "26.12.15",
+            "late": ""
+          }
+        },
+        {
+          "kind": "new",
+          "id": "3609784",
+          "queued": "2026-12-16",
+          "job": {
+            "id": "3609784",
+            "title": "기초과학연구원 광과학연구클러스터 Post-Doc. 모집",
+            "url": "https://hibrain.net/recruitment/recruits/3609784",
+            "period": "26.12.14 ~ 26.12.29",
+            "start_date": "26.12.14",
+            "end_date": "26.12.29",
+            "always_open": false,
+            "org": "",
+            "industry": "",
+            "employment_type": "",
+            "registered": "26.12.15",
+            "late": ""
+          }
+        },
+        {
+          "kind": "new",
+          "id": "3610122",
+          "queued": "2026-12-16",
+          "job": {
+            "id": "3610122",
+            "title": "한국농아인협회 부산광역시수어통역지원센터 센터장 모집",
+            "url": "https://hibrain.net/recruitment/recruits/3610122",
+            "period": "26.12.16 ~ 26.12.30",
+            "start_date": "26.12.16",
+            "end_date": "26.12.30",
+            "always_open": false,
+            "org": "",
+            "industry": "",
+            "employment_type": "",
+            "registered": "26.12.16",
+            "late": ""
+          }
+        },
+        {
+          "kind": "new",
+          "id": "3610108",
+          "queued": "2026-12-16",
+          "job": {
+            "id": "3610108",
+            "title": "제주특별자치도의회 일반임기제공무원 모집",
+            "url": "https://hibrain.net/recruitment/recruits/3610108",
+            "period": "26.12.28 ~ 26.12.30",
+            "start_date": "26.12.28",
+            "end_date": "26.12.30",
+            "always_open": false,
+            "org": "",
+            "industry": "",
+            "employment_type": "",
+            "registered": "26.12.16",
+            "late": ""
+          }
+        },
+        {
+          "kind": "new",
+          "id": "3610107",
+          "queued": "2026-12-16",
+          "job": {
+            "id": "3610107",
+            "title": "임실치즈앤식품연구소 선임직 이사 모집",
+            "url": "https://hibrain.net/recruitment/recruits/3610107",
+            "period": "26.12.17 ~ 26.12.30",
+            "start_date": "26.12.17",
+            "end_date": "26.12.30",
+            "always_open": false,
+            "org": "",
+            "industry": "",
+            "employment_type": "",
+            "registered": "26.12.16",
+            "late": ""
+          }
+        },
+        {
+          "kind": "new",
+          "id": "3610100",
+          "queued": "2026-12-16",
+          "job": {
+            "id": "3610100",
+            "title": "목원대학교 직원 모집",
+            "url": "https://hibrain.net/recruitment/recruits/3610100",
+            "period": "26.12.16 ~ 26.12.30",
+            "start_date": "26.12.16",
+            "end_date": "26.12.30",
+            "always_open": false,
+            "org": "",
+            "industry": "",
+            "employment_type": "",
+            "registered": "26.12.16",
+            "late": ""
+          }
+        },
+        {
+          "kind": "new",
+          "id": "3610095",
+          "queued": "2026-12-16",
+          "job": {
+            "id": "3610095",
+            "title": "서울대학교병원 임상교수요원 모집",
+            "url": "https://hibrain.net/recruitment/recruits/3610095",
+            "period": "26.12.16 ~ 26.12.30",
+            "start_date": "26.12.16",
+            "end_date": "26.12.30",
+            "always_open": false,
+            "org": "",
+            "industry": "",
+            "employment_type": "",
+            "registered": "26.12.16",
+            "late": ""
+          }
+        },
+        {
+          "kind": "new",
+          "id": "3610024",
+          "queued": "2026-12-16",
+          "job": {
+            "id": "3610024",
+            "title": "국회 손명수의원실 선임비서관 모집",
+            "url": "https://hibrain.net/recruitment/recruits/3610024",
+            "period": "26.12.15 ~ 26.12.30",
+            "start_date": "26.12.15",
+            "end_date": "26.12.30",
+            "always_open": false,
+            "org": "",
+            "industry": "",
+            "employment_type": "",
+            "registered": "26.12.16",
+            "late": ""
+          }
+        },
+        {
+          "kind": "new",
+          "id": "3609944",
+          "queued": "2026-12-16",
+          "job": {
+            "id": "3609944",
+            "title": "한국항공우주연구원 2027년도 상반기 박사후연구원 채용",
+            "url": "https://hibrain.net/recruitment/recruits/3609944",
+            "period": "26.12.15 ~ 26.12.30",
+            "start_date": "26.12.15",
+            "end_date": "26.12.30",
+            "always_open": false,
+            "org": "",
+            "industry": "",
+            "employment_type": "",
+            "registered": "26.12.15",
+            "late": ""
+          }
+        },
+        {
+          "kind": "new",
+          "id": "3609914",
+          "queued": "2026-12-16",
+          "job": {
+            "id": "3609914",
+            "title": "대구농수산물유통관리공사 사장 모집",
+            "url": "https://hibrain.net/recruitment/recruits/3609914",
+            "period": "26.12.15 ~ 26.12.30",
+            "start_date": "26.12.15",
+            "end_date": "26.12.30",
+            "always_open": false,
+            "org": "",
+            "industry": "",
+            "employment_type": "",
+            "registered": "26.12.15",
+            "late": ""
+          }
+        },
+        {
+          "kind": "new",
+          "id": "3609888",
+          "queued": "2026-12-16",
+          "job": {
+            "id": "3609888",
+            "title": "국립암센터 국가암관리사업본부 정규직 연구직 채용",
+            "url": "https://hibrain.net/recruitment/recruits/3609888",
+            "period": "26.12.15 ~ 26.12.30",
+            "start_date": "26.12.15",
+            "end_date": "26.12.30",
+            "always_open": false,
+            "org": "",
+            "industry": "",
+            "employment_type": "",
+            "registered": "26.12.15",
+            "late": ""
+          }
+        },
+        {
+          "kind": "new",
+          "id": "3609887",
+          "queued": "2026-12-16",
+          "job": {
+            "id": "3609887",
+            "title": "국립암센터 연구소 정규직 연구직 채용",
+            "url": "https://hibrain.net/recruitment/recruits/3609887",
+            "period": "26.12.15 ~ 26.12.30",
+            "start_date": "26.12.15",
+            "end_date": "26.12.30",
+            "always_open": false,
+            "org": "",
+            "industry": "",
+            "employment_type": "",
+            "registered": "26.12.15",
+            "late": ""
+          }
+        },
+        {
+          "kind": "new",
+          "id": "3609860",
+          "queued": "2026-12-16",
+          "job": {
+            "id": "3609860",
+            "title": "서울특별시 광진구 보건소 지방일반임기제공무원 의사 모집",
+            "url": "https://hibrain.net/recruitment/recruits/3609860",
+            "period": "26.12.28 ~ 26.12.30",
+            "start_date": "26.12.28",
+            "end_date": "26.12.30",
+            "always_open": false,
+            "org": "",
+            "industry": "",
+            "employment_type": "",
+            "registered": "26.12.15",
+            "late": ""
+          }
+        },
+        {
+          "kind": "new",
+          "id": "3609813",
+          "queued": "2026-12-16",
+          "job": {
+            "id": "3609813",
+            "title": "국제예술대학교 음악과 전임교수 초빙",
+            "url": "https://hibrain.net/recruitment/recruits/3609813",
+            "period": "26.12.22 ~ 26.12.30",
+            "start_date": "26.12.22",
+            "end_date": "26.12.30",
+            "always_open": false,
+            "org": "",
+            "industry": "",
+            "employment_type": "",
+            "registered": "26.12.15",
+            "late": ""
+          }
+        },
+        {
+          "kind": "new",
+          "id": "3610128",
+          "queued": "2026-12-16",
+          "job": {
+            "id": "3610128",
+            "title": "군장대학교 2027학년도 1학기 교수 초빙",
+            "url": "https://hibrain.net/recruitment/recruits/3610128",
+            "period": "26.12.16 ~ 26.12.31",
+            "start_date": "26.12.16",
+            "end_date": "26.12.31",
+            "always_open": false,
+            "org": "",
+            "industry": "",
+            "employment_type": "",
+            "registered": "26.12.16",
+            "late": ""
+          }
+        },
+        {
+          "kind": "new",
+          "id": "3610112",
+          "queued": "2026-12-16",
+          "job": {
+            "id": "3610112",
+            "title": "인천시설공단 임원 모집",
+            "url": "https://hibrain.net/recruitment/recruits/3610112",
+            "period": "26.12.16 ~ 26.12.31",
+            "start_date": "26.12.16",
+            "end_date": "26.12.31",
+            "always_open": false,
+            "org": "",
+            "industry": "",
+            "employment_type": "",
+            "registered": "26.12.16",
+            "late": ""
+          }
+        },
+        {
+          "kind": "new",
+          "id": "3610047",
+          "queued": "2026-12-16",
+          "job": {
+            "id": "3610047",
+            "title": "외교부 주아세안대표부 선임연구원 모집",
+            "url": "https://hibrain.net/recruitment/recruits/3610047",
+            "period": "26.12.14 ~ 26.12.31",
+            "start_date": "26.12.14",
+            "end_date": "26.12.31",
+            "always_open": false,
+            "org": "",
+            "industry": "",
+            "employment_type": "",
+            "registered": "26.12.16",
+            "late": ""
+          }
+        },
+        {
+          "kind": "new",
+          "id": "3610012",
+          "queued": "2026-12-16",
+          "job": {
+            "id": "3610012",
+            "title": "대한적십자사 경인권역재활병원장 모집",
+            "url": "https://hibrain.net/recruitment/recruits/3610012",
+            "period": "26.12.15 ~ 26.12.31",
+            "start_date": "26.12.15",
+            "end_date": "26.12.31",
+            "always_open": false,
+            "org": "",
+            "industry": "",
+            "employment_type": "",
+            "registered": "26.12.16",
+            "late": ""
+          }
+        },
+        {
+          "kind": "new",
+          "id": "3610009",
+          "queued": "2026-12-16",
+          "job": {
+            "id": "3610009",
+            "title": "경상남도교육청 지방임기제공무원 모집",
+            "url": "https://hibrain.net/recruitment/recruits/3610009",
+            "period": "26.12.29 ~ 26.12.31",
+            "start_date": "26.12.29",
+            "end_date": "26.12.31",
+            "always_open": false,
+            "org": "",
+            "industry": "",
+            "employment_type": "",
+            "registered": "26.12.16",
+            "late": ""
+          }
+        },
+        {
+          "kind": "new",
+          "id": "3609991",
+          "queued": "2026-12-16",
+          "job": {
+            "id": "3609991",
+            "title": "서울대학교병원 신장내과 신장면역실험실 Post-Doc. 모집",
+            "url": "https://hibrain.net/recruitment/recruits/3609991",
+            "period": "26.12.16 ~ 26.12.31",
+            "start_date": "26.12.16",
+            "end_date": "26.12.31",
+            "always_open": false,
+            "org": "",
+            "industry": "",
+            "employment_type": "",
+            "registered": "26.12.16",
+            "late": ""
+          }
+        },
+        {
+          "kind": "new",
+          "id": "3609935",
+          "queued": "2026-12-16",
+          "job": {
+            "id": "3609935",
+            "title": "여주시 중앙동1지역도시재생현장지원센터 계약직원 모집",
+            "url": "https://hibrain.net/recruitment/recruits/3609935",
+            "period": "26.12.28 ~ 26.12.31",
+            "start_date": "26.12.28",
+            "end_date": "26.12.31",
+            "always_open": false,
+            "org": "",
+            "industry": "",
+            "employment_type": "",
+            "registered": "26.12.15",
+            "late": ""
+          }
+        },
+        {
+          "kind": "new",
+          "id": "3609928",
+          "queued": "2026-12-16",
+          "job": {
+            "id": "3609928",
+            "title": "농림축산검역본부 동물약품관리과/동물약품평가과 전문심사관 모집",
+            "url": "https://hibrain.net/recruitment/recruits/3609928",
+            "period": "26.12.15 ~ 26.12.31",
+            "start_date": "26.12.15",
+            "end_date": "26.12.31",
+            "always_open": false,
+            "org": "",
+            "industry": "",
+            "employment_type": "",
+            "registered": "26.12.15",
+            "late": ""
+          }
+        },
+        {
+          "kind": "new",
+          "id": "3609927",
+          "queued": "2026-12-16",
+          "job": {
+            "id": "3609927",
+            "title": "농림축산검역본부 동물약품관리과/동물약품평가과 전문심사관 모집",
+            "url": "https://hibrain.net/recruitment/recruits/3609927",
+            "period": "26.12.15 ~ 26.12.31",
+            "start_date": "26.12.15",
+            "end_date": "26.12.31",
+            "always_open": false,
+            "org": "",
+            "industry": "",
+            "employment_type": "",
+            "registered": "26.12.15",
+            "late": ""
+          }
+        },
+        {
+          "kind": "new",
+          "id": "3609911",
+          "queued": "2026-12-16",
+          "job": {
+            "id": "3609911",
+            "title": "KAIST 생명과학과 신경발달및재생연구실 위촉연구원 모집",
+            "url": "https://hibrain.net/recruitment/recruits/3609911",
+            "period": "26.12.16 ~ 26.12.31",
+            "start_date": "26.12.16",
+            "end_date": "26.12.31",
+            "always_open": false,
+            "org": "",
+            "industry": "",
+            "employment_type": "",
+            "registered": "26.12.15",
+            "late": ""
+          }
+        },
+        {
+          "kind": "new",
+          "id": "3609879",
+          "queued": "2026-12-16",
+          "job": {
+            "id": "3609879",
+            "title": "울산광역시남구도시관리공단 임원 모집",
+            "url": "https://hibrain.net/recruitment/recruits/3609879",
+            "period": "26.12.15 ~ 26.12.31",
+            "start_date": "26.12.15",
+            "end_date": "26.12.31",
+            "always_open": false,
+            "org": "",
+            "industry": "",
+            "employment_type": "",
+            "registered": "26.12.15",
+            "late": ""
+          }
+        },
+        {
+          "kind": "new",
+          "id": "3609778",
+          "queued": "2026-12-16",
+          "job": {
+            "id": "3609778",
+            "title": "국립군산대학교 성과분석평가연구원 모집",
+            "url": "https://hibrain.net/recruitment/recruits/3609778",
+            "period": "26.12.18 ~ 26.12.31",
+            "start_date": "26.12.18",
+            "end_date": "26.12.31",
+            "always_open": false,
+            "org": "",
+            "industry": "",
+            "employment_type": "",
+            "registered": "26.12.15",
+            "late": ""
+          }
+        },
+        {
+          "kind": "new",
+          "id": "3609727",
+          "queued": "2026-12-16",
+          "job": {
+            "id": "3609727",
+            "title": "경북대학교 동서사상연구소 HK연구교수 모집",
+            "url": "https://hibrain.net/recruitment/recruits/3609727",
+            "period": "26.12.14 ~ 26.12.31",
+            "start_date": "26.12.14",
+            "end_date": "26.12.31",
+            "always_open": false,
+            "org": "",
+            "industry": "",
+            "employment_type": "",
+            "registered": "26.12.15",
+            "late": ""
+          }
+        },
+        {
+          "kind": "new",
+          "id": "3609659",
+          "queued": "2026-12-16",
+          "job": {
+            "id": "3609659",
+            "title": "한국성서대학교 2027학년도 상반기 전임교원 초빙 (2차)",
+            "url": "https://hibrain.net/recruitment/recruits/3609659",
+            "period": "26.12.28 ~ 26.12.31",
+            "start_date": "26.12.28",
+            "end_date": "26.12.31",
+            "always_open": false,
+            "org": "",
+            "industry": "",
+            "employment_type": "",
+            "registered": "26.12.15",
+            "late": ""
+          }
+        },
+        {
+          "kind": "new",
+          "id": "3610133",
+          "queued": "2026-12-16",
+          "job": {
+            "id": "3610133",
+            "title": "보령 포트폴리오개발 직원 모집",
+            "url": "https://hibrain.net/recruitment/recruits/3610133",
+            "period": "26.12.15 ~ 27.01.03",
+            "start_date": "26.12.15",
+            "end_date": "27.01.03",
+            "always_open": false,
+            "org": "",
+            "industry": "",
+            "employment_type": "",
+            "registered": "26.12.16",
+            "late": ""
+          }
+        },
+        {
+          "kind": "new",
+          "id": "3609978",
+          "queued": "2026-12-16",
+          "job": {
+            "id": "3609978",
+            "title": "건국대학교 입학처 입학팀 입학사정관 모집",
+            "url": "https://hibrain.net/recruitment/recruits/3609978",
+            "period": "26.12.15 ~ 27.01.03",
+            "start_date": "26.12.15",
+            "end_date": "27.01.03",
+            "always_open": false,
+            "org": "",
+            "industry": "",
+            "employment_type": "",
+            "registered": "26.12.16",
+            "late": ""
+          }
+        },
+        {
+          "kind": "new",
+          "id": "3609957",
+          "queued": "2026-12-16",
+          "job": {
+            "id": "3609957",
+            "title": "메디톡스 경력직원 모집",
+            "url": "https://hibrain.net/recruitment/recruits/3609957",
+            "period": "26.12.10 ~ 27.01.03",
+            "start_date": "26.12.10",
+            "end_date": "27.01.03",
+            "always_open": false,
+            "org": "",
+            "industry": "",
+            "employment_type": "",
+            "registered": "26.12.16",
+            "late": ""
+          }
+        },
+        {
+          "kind": "new",
+          "id": "3609846",
+          "queued": "2026-12-16",
+          "job": {
+            "id": "3609846",
+            "title": "경기도여성가족재단 계약직원 모집",
+            "url": "https://hibrain.net/recruitment/recruits/3609846",
+            "period": "26.12.14 ~ 27.01.03",
+            "start_date": "26.12.14",
+            "end_date": "27.01.03",
+            "always_open": false,
+            "org": "",
+            "industry": "",
+            "employment_type": "",
+            "registered": "26.12.15",
+            "late": ""
+          }
+        },
+        {
+          "kind": "new",
+          "id": "3609817",
+          "queued": "2026-12-16",
+          "job": {
+            "id": "3609817",
+            "title": "가천대 길병원 연구기획단 연구원 모집",
+            "url": "https://hibrain.net/recruitment/recruits/3609817",
+            "period": "26.12.14 ~ 27.01.03",
+            "start_date": "26.12.14",
+            "end_date": "27.01.03",
+            "always_open": false,
+            "org": "",
+            "industry": "",
+            "employment_type": "",
+            "registered": "26.12.15",
+            "late": ""
+          }
+        },
+        {
+          "kind": "new",
+          "id": "3610109",
+          "queued": "2026-12-16",
+          "job": {
+            "id": "3610109",
+            "title": "울산과학대학교 학생상담센터 선임연구원 모집",
+            "url": "https://hibrain.net/recruitment/recruits/3610109",
+            "period": "26.11.16 ~ 27.01.04",
+            "start_date": "26.11.16",
+            "end_date": "27.01.04",
+            "always_open": false,
+            "org": "",
+            "industry": "",
+            "employment_type": "",
+            "registered": "26.12.16",
+            "late": ""
+          }
+        },
+        {
+          "kind": "new",
+          "id": "3610066",
+          "queued": "2026-12-16",
+          "job": {
+            "id": "3610066",
+            "title": "에이치디한국조선해양 국내변호사 모집",
+            "url": "https://hibrain.net/recruitment/recruits/3610066",
+            "period": "26.12.14 ~ 27.01.04",
+            "start_date": "26.12.14",
+            "end_date": "27.01.04",
+            "always_open": false,
+            "org": "",
+            "industry": "",
+            "employment_type": "",
+            "registered": "26.12.16",
+            "late": ""
+          }
+        },
+        {
+          "kind": "new",
+          "id": "3609787",
+          "queued": "2026-12-16",
+          "job": {
+            "id": "3609787",
+            "title": "전남대학교 생체재료개발센터 Post-Doc./학술연구교수 모집",
+            "url": "https://hibrain.net/recruitment/recruits/3609787",
+            "period": "26.12.14 ~ 27.01.04",
+            "start_date": "26.12.14",
+            "end_date": "27.01.04",
+            "always_open": false,
+            "org": "",
+            "industry": "",
+            "employment_type": "",
+            "registered": "26.12.15",
+            "late": ""
+          }
+        },
+        {
+          "kind": "new",
+          "id": "3610106",
+          "queued": "2026-12-16",
+          "job": {
+            "id": "3610106",
+            "title": "국가수리과학연구소 Post-Doc. 모집",
+            "url": "https://hibrain.net/recruitment/recruits/3610106",
+            "period": "26.12.16 ~ 27.01.05",
+            "start_date": "26.12.16",
+            "end_date": "27.01.05",
+            "always_open": false,
+            "org": "",
+            "industry": "",
+            "employment_type": "",
+            "registered": "26.12.16",
+            "late": ""
+          }
+        },
+        {
+          "kind": "new",
+          "id": "3610096",
+          "queued": "2026-12-16",
+          "job": {
+            "id": "3610096",
+            "title": "UNIST 학부대학 미래인재학부 초빙교수 모집",
+            "url": "https://hibrain.net/recruitment/recruits/3610096",
+            "period": "26.12.21 ~ 27.01.05",
+            "start_date": "26.12.21",
+            "end_date": "27.01.05",
+            "always_open": false,
+            "org": "",
+            "industry": "",
+            "employment_type": "",
+            "registered": "26.12.16",
+            "late": ""
+          }
+        },
+        {
+          "kind": "new",
+          "id": "3610120",
+          "queued": "2026-12-16",
+          "job": {
+            "id": "3610120",
+            "title": "광명시청소년재단 직원 모집",
+            "url": "https://hibrain.net/recruitment/recruits/3610120",
+            "period": "26.12.23 ~ 27.01.07",
+            "start_date": "26.12.23",
+            "end_date": "27.01.07",
+            "always_open": false,
+            "org": "",
+            "industry": "",
+            "employment_type": "",
+            "registered": "26.12.16",
+            "late": ""
+          }
+        },
+        {
+          "kind": "new",
+          "id": "3609798",
+          "queued": "2026-12-16",
+          "job": {
+            "id": "3609798",
+            "title": "조선대학교 언어융합연구소 HK 연구교수 모집",
+            "url": "https://hibrain.net/recruitment/recruits/3609798",
+            "period": "26.12.14 ~ 27.01.10",
+            "start_date": "26.12.14",
+            "end_date": "27.01.10",
+            "always_open": false,
+            "org": "",
+            "industry": "",
+            "employment_type": "",
+            "registered": "26.12.15",
+            "late": ""
+          }
+        },
+        {
+          "kind": "new",
+          "id": "3609669",
+          "queued": "2026-12-16",
+          "job": {
+            "id": "3609669",
+            "title": "GIST AI학과 AWEAR Lab Post-Doc. 모집",
+            "url": "https://hibrain.net/recruitment/recruits/3609669",
+            "period": "26.12.13 ~ 27.01.10",
+            "start_date": "26.12.13",
+            "end_date": "27.01.10",
+            "always_open": false,
+            "org": "",
+            "industry": "",
+            "employment_type": "",
+            "registered": "26.12.15",
+            "late": ""
+          }
+        },
+        {
+          "kind": "new",
+          "id": "3609667",
+          "queued": "2026-12-16",
+          "job": {
+            "id": "3609667",
+            "title": "연세대학교 강남세브란스병원 뇌신경영상 및 치매 융합연구실 Post-Doc./연구원 모집",
+            "url": "https://hibrain.net/recruitment/recruits/3609667",
+            "period": "26.12.14 ~ 27.01.10",
+            "start_date": "26.12.14",
+            "end_date": "27.01.10",
+            "always_open": false,
+            "org": "",
+            "industry": "",
+            "employment_type": "",
+            "registered": "26.12.15",
+            "late": ""
+          }
+        },
+        {
+          "kind": "new",
+          "id": "3609670",
+          "queued": "2026-12-16",
+          "job": {
+            "id": "3609670",
+            "title": "Yale University 화학과 Post-Doc. 모집",
+            "url": "https://hibrain.net/recruitment/recruits/3609670",
+            "period": "26.12.14 ~ 27.01.11",
+            "start_date": "26.12.14",
+            "end_date": "27.01.11",
+            "always_open": false,
+            "org": "",
+            "industry": "",
+            "employment_type": "",
+            "registered": "26.12.15",
+            "late": ""
+          }
+        },
+        {
+          "kind": "new",
+          "id": "3609997",
+          "queued": "2026-12-16",
+          "job": {
+            "id": "3609997",
+            "title": "연세대학교 의과대학 의생명과학부 Post-Doc. 모집",
+            "url": "https://hibrain.net/recruitment/recruits/3609997",
+            "period": "26.12.15 ~ 27.01.15",
+            "start_date": "26.12.15",
+            "end_date": "27.01.15",
+            "always_open": false,
+            "org": "",
+            "industry": "",
+            "employment_type": "",
+            "registered": "26.12.16",
+            "late": ""
+          }
+        },
+        {
+          "kind": "new",
+          "id": "3609849",
+          "queued": "2026-12-16",
+          "job": {
+            "id": "3609849",
+            "title": "경상북도 고령군 보건소장 모집",
+            "url": "https://hibrain.net/recruitment/recruits/3609849",
+            "period": "27.01.04 ~ 27.01.15",
+            "start_date": "27.01.04",
+            "end_date": "27.01.15",
+            "always_open": false,
+            "org": "",
+            "industry": "",
+            "employment_type": "",
+            "registered": "26.12.15",
+            "late": ""
+          }
+        },
+        {
+          "kind": "new",
+          "id": "3610090",
+          "queued": "2026-12-16",
+          "job": {
+            "id": "3610090",
+            "title": "두산밥캣 한국변호사 모집",
+            "url": "https://hibrain.net/recruitment/recruits/3610090",
+            "period": "26.12.15 ~ 27.01.18",
+            "start_date": "26.12.15",
+            "end_date": "27.01.18",
+            "always_open": false,
+            "org": "",
+            "industry": "",
+            "employment_type": "",
+            "registered": "26.12.16",
+            "late": ""
+          }
+        },
+        {
+          "kind": "new",
+          "id": "3610089",
+          "queued": "2026-12-16",
+          "job": {
+            "id": "3610089",
+            "title": "두산밥캣 해외변호사 모집",
+            "url": "https://hibrain.net/recruitment/recruits/3610089",
+            "period": "26.12.15 ~ 27.01.18",
+            "start_date": "26.12.15",
+            "end_date": "27.01.18",
+            "always_open": false,
+            "org": "",
+            "industry": "",
+            "employment_type": "",
+            "registered": "26.12.16",
+            "late": ""
+          }
+        },
+        {
+          "kind": "new",
+          "id": "3609913",
+          "queued": "2026-12-16",
+          "job": {
+            "id": "3609913",
+            "title": "서울특별시 은평구 보건소 지방임기제공무원 의사 모집",
+            "url": "https://hibrain.net/recruitment/recruits/3609913",
+            "period": "27.01.06 ~ 27.01.27",
+            "start_date": "27.01.06",
+            "end_date": "27.01.27",
+            "always_open": false,
+            "org": "",
+            "industry": "",
+            "employment_type": "",
+            "registered": "26.12.15",
+            "late": ""
+          }
+        },
+        {
+          "kind": "new",
+          "id": "3605430",
+          "queued": "2026-12-16",
+          "job": {
+            "id": "3605430",
+            "title": "횃불트리니티신학대학원대학교 전임교수 초빙",
+            "url": "https://hibrain.net/recruitment/recruits/3605430",
+            "period": "27.01.18 ~ 27.01.29",
+            "start_date": "27.01.18",
+            "end_date": "27.01.29",
+            "always_open": false,
+            "org": "",
+            "industry": "",
+            "employment_type": "",
+            "registered": "26.12.15",
+            "late": ""
+          }
+        },
+        {
+          "kind": "new",
+          "id": "3610001",
+          "queued": "2026-12-16",
+          "job": {
+            "id": "3610001",
+            "title": "다안바이오테라퓨틱스 연구원 모집",
+            "url": "https://hibrain.net/recruitment/recruits/3610001",
+            "period": "26.11.25 ~ 27.01.31",
+            "start_date": "26.11.25",
+            "end_date": "27.01.31",
+            "always_open": false,
+            "org": "",
+            "industry": "",
+            "employment_type": "",
+            "registered": "26.12.16",
+            "late": ""
+          }
+        },
+        {
+          "kind": "new",
+          "id": "3609999",
+          "queued": "2026-12-16",
+          "job": {
+            "id": "3609999",
+            "title": "극지연구소 Post-Doc. 모집",
+            "url": "https://hibrain.net/recruitment/recruits/3609999",
+            "period": "26.12.15 ~ 27.01.31",
+            "start_date": "26.12.15",
+            "end_date": "27.01.31",
+            "always_open": false,
+            "org": "",
+            "industry": "",
+            "employment_type": "",
+            "registered": "26.12.16",
+            "late": ""
+          }
+        },
+        {
+          "kind": "new",
+          "id": "3610008",
+          "queued": "2026-12-16",
+          "job": {
+            "id": "3610008",
+            "title": "원주세브란스기독병원 정신건강의학과 연구원 모집",
+            "url": "https://hibrain.net/recruitment/recruits/3610008",
+            "period": "26.12.15 ~ 27.02.23",
+            "start_date": "26.12.15",
+            "end_date": "27.02.23",
+            "always_open": false,
+            "org": "",
+            "industry": "",
+            "employment_type": "",
+            "registered": "26.12.16",
+            "late": ""
+          }
+        },
+        {
+          "kind": "new",
+          "id": "3609909",
+          "queued": "2026-12-16",
+          "job": {
+            "id": "3609909",
+            "title": "알지노믹스 구조체최적화파트 연구원 모집",
+            "url": "https://hibrain.net/recruitment/recruits/3609909",
+            "period": "26.12.15 ~ 27.02.23",
+            "start_date": "26.12.15",
+            "end_date": "27.02.23",
+            "always_open": false,
+            "org": "",
+            "industry": "",
+            "employment_type": "",
+            "registered": "26.12.15",
+            "late": ""
+          }
+        },
+        {
+          "kind": "new",
+          "id": "3610099",
+          "queued": "2026-12-16",
+          "job": {
+            "id": "3610099",
+            "title": "원광대학교 메카바이오연구소 Post-Doc. 모집",
+            "url": "https://hibrain.net/recruitment/recruits/3610099",
+            "period": "관련URL참조",
+            "start_date": "",
+            "end_date": "",
+            "always_open": false,
+            "org": "",
+            "industry": "",
+            "employment_type": "",
+            "registered": "26.12.16",
+            "late": ""
+          }
+        },
+        {
+          "kind": "new",
+          "id": "3610073",
+          "queued": "2026-12-16",
+          "job": {
+            "id": "3610073",
+            "title": "동성케미컬 HR실 ER팀 경력직원 모집",
+            "url": "https://hibrain.net/recruitment/recruits/3610073",
+            "period": "관련URL참조",
+            "start_date": "",
+            "end_date": "",
+            "always_open": false,
+            "org": "",
+            "industry": "",
+            "employment_type": "",
+            "registered": "26.12.16",
+            "late": ""
+          }
+        },
+        {
+          "kind": "new",
+          "id": "3610071",
+          "queued": "2026-12-16",
+          "job": {
+            "id": "3610071",
+            "title": "씨티알 전장사업부문 회계2팀 경력직원 모집",
+            "url": "https://hibrain.net/recruitment/recruits/3610071",
+            "period": "관련URL참조",
+            "start_date": "",
+            "end_date": "",
+            "always_open": false,
+            "org": "",
+            "industry": "",
+            "employment_type": "",
+            "registered": "26.12.16",
+            "late": ""
+          }
+        },
+        {
+          "kind": "new",
+          "id": "3610069",
+          "queued": "2026-12-16",
+          "job": {
+            "id": "3610069",
+            "title": "삼진제약 경력직원 모집",
+            "url": "https://hibrain.net/recruitment/recruits/3610069",
+            "period": "",
+            "start_date": "",
+            "end_date": "",
+            "always_open": true,
+            "org": "",
+            "industry": "",
+            "employment_type": "",
+            "registered": "26.12.16",
+            "late": ""
+          }
+        },
+        {
+          "kind": "new",
+          "id": "3610064",
+          "queued": "2026-12-16",
+          "job": {
+            "id": "3610064",
+            "title": "몰림 바이오 연구원 모집",
+            "url": "https://hibrain.net/recruitment/recruits/3610064",
+            "period": "관련URL참조",
+            "start_date": "",
+            "end_date": "",
+            "always_open": false,
+            "org": "",
+            "industry": "",
+            "employment_type": "",
+            "registered": "26.12.16",
+            "late": ""
+          }
+        },
+        {
+          "kind": "new",
+          "id": "3610063",
+          "queued": "2026-12-16",
+          "job": {
+            "id": "3610063",
+            "title": "몰림 방사화학 연구원 모집",
+            "url": "https://hibrain.net/recruitment/recruits/3610063",
+            "period": "관련URL참조",
+            "start_date": "",
+            "end_date": "",
+            "always_open": false,
+            "org": "",
+            "industry": "",
+            "employment_type": "",
+            "registered": "26.12.16",
+            "late": ""
+          }
+        },
+        {
+          "kind": "new",
+          "id": "3610057",
+          "queued": "2026-12-16",
+          "job": {
+            "id": "3610057",
+            "title": "풀무원식품 반려동물사업부 직원 모집",
+            "url": "https://hibrain.net/recruitment/recruits/3610057",
+            "period": "관련URL참조",
+            "start_date": "",
+            "end_date": "",
+            "always_open": false,
+            "org": "",
+            "industry": "",
+            "employment_type": "",
+            "registered": "26.12.16",
+            "late": ""
+          }
+        },
+        {
+          "kind": "new",
+          "id": "3610052",
+          "queued": "2026-12-16",
+          "job": {
+            "id": "3610052",
+            "title": "외교부 주스리랑카대사관 직원 모집",
+            "url": "https://hibrain.net/recruitment/recruits/3610052",
+            "period": "공고문참조",
+            "start_date": "",
+            "end_date": "",
+            "always_open": false,
+            "org": "",
+            "industry": "",
+            "employment_type": "",
+            "registered": "26.12.16",
+            "late": ""
+          }
+        },
+        {
+          "kind": "new",
+          "id": "3610046",
+          "queued": "2026-12-16",
+          "job": {
+            "id": "3610046",
+            "title": "경상국립대학교병원 약무직 모집",
+            "url": "https://hibrain.net/recruitment/recruits/3610046",
+            "period": "",
+            "start_date": "",
+            "end_date": "",
+            "always_open": true,
+            "org": "",
+            "industry": "",
+            "employment_type": "",
+            "registered": "26.12.16",
+            "late": ""
+          }
+        },
+        {
+          "kind": "new",
+          "id": "3610031",
+          "queued": "2026-12-16",
+          "job": {
+            "id": "3610031",
+            "title": "한동대학교 AI혁신센터 AI혁신지원실 전임연구원 모집",
+            "url": "https://hibrain.net/recruitment/recruits/3610031",
+            "period": "관련URL참조",
+            "start_date": "",
+            "end_date": "",
+            "always_open": false,
+            "org": "",
+            "industry": "",
+            "employment_type": "",
+            "registered": "26.12.16",
+            "late": ""
+          }
+        },
+        {
+          "kind": "new",
+          "id": "3610025",
+          "queued": "2026-12-16",
+          "job": {
+            "id": "3610025",
+            "title": "서울특별시 보라매병원 성형외과 연구원 모집",
+            "url": "https://hibrain.net/recruitment/recruits/3610025",
+            "period": "관련URL참조",
+            "start_date": "",
+            "end_date": "",
+            "always_open": false,
+            "org": "",
+            "industry": "",
+            "employment_type": "",
+            "registered": "26.12.16",
+            "late": ""
+          }
+        },
+        {
+          "kind": "new",
+          "id": "3610023",
+          "queued": "2026-12-16",
+          "job": {
+            "id": "3610023",
+            "title": "인하대학교 생명공학과 김민식교수실험실 Post-Doc. 모집",
+            "url": "https://hibrain.net/recruitment/recruits/3610023",
+            "period": "관련URL참조",
+            "start_date": "",
+            "end_date": "",
+            "always_open": false,
+            "org": "",
+            "industry": "",
+            "employment_type": "",
+            "registered": "26.12.16",
+            "late": ""
+          }
+        },
+        {
+          "kind": "new",
+          "id": "3610011",
+          "queued": "2026-12-16",
+          "job": {
+            "id": "3610011",
+            "title": "한림대학교 의료바이오융합연구원 첨단신경재생의학연구실 연구원 모집",
+            "url": "https://hibrain.net/recruitment/recruits/3610011",
+            "period": "관련URL참조",
+            "start_date": "",
+            "end_date": "",
+            "always_open": false,
+            "org": "",
+            "industry": "",
+            "employment_type": "",
+            "registered": "26.12.16",
+            "late": ""
+          }
+        },
+        {
+          "kind": "new",
+          "id": "3609995",
+          "queued": "2026-12-16",
+          "job": {
+            "id": "3609995",
+            "title": "한양대학교 생명과학과 유전체기술연구실 Post-Doc. 모집",
+            "url": "https://hibrain.net/recruitment/recruits/3609995",
+            "period": "관련URL참조",
+            "start_date": "",
+            "end_date": "",
+            "always_open": false,
+            "org": "",
+            "industry": "",
+            "employment_type": "",
+            "registered": "26.12.16",
+            "late": ""
+          }
+        },
+        {
+          "kind": "new",
+          "id": "3609990",
+          "queued": "2026-12-16",
+          "job": {
+            "id": "3609990",
+            "title": "한동대학교 HI교육혁신원 학습지원분과 전임연구원 모집",
+            "url": "https://hibrain.net/recruitment/recruits/3609990",
+            "period": "관련URL참조",
+            "start_date": "",
+            "end_date": "",
+            "always_open": false,
+            "org": "",
+            "industry": "",
+            "employment_type": "",
+            "registered": "26.12.16",
+            "late": ""
+          }
+        },
+        {
+          "kind": "new",
+          "id": "3609989",
+          "queued": "2026-12-16",
+          "job": {
+            "id": "3609989",
+            "title": "한양대학교 ERICA캠퍼스 겸임교수 모집",
+            "url": "https://hibrain.net/recruitment/recruits/3609989",
+            "period": "관련URL참조",
+            "start_date": "",
+            "end_date": "",
+            "always_open": false,
+            "org": "",
+            "industry": "",
+            "employment_type": "",
+            "registered": "26.12.16",
+            "late": ""
+          }
+        },
+        {
+          "kind": "new",
+          "id": "3609988",
+          "queued": "2026-12-16",
+          "job": {
+            "id": "3609988",
+            "title": "한양대학교 ERICA캠퍼스 강사 모집",
+            "url": "https://hibrain.net/recruitment/recruits/3609988",
+            "period": "관련URL참조",
+            "start_date": "",
+            "end_date": "",
+            "always_open": false,
+            "org": "",
+            "industry": "",
+            "employment_type": "",
+            "registered": "26.12.16",
+            "late": ""
+          }
+        },
+        {
+          "kind": "new",
+          "id": "3609955",
+          "queued": "2026-12-16",
+          "job": {
+            "id": "3609955",
+            "title": "프라다코리아 경력직원 모집",
+            "url": "https://hibrain.net/recruitment/recruits/3609955",
+            "period": "관련URL참조",
+            "start_date": "",
+            "end_date": "",
+            "always_open": false,
+            "org": "",
+            "industry": "",
+            "employment_type": "",
+            "registered": "26.12.15",
+            "late": ""
+          }
+        },
+        {
+          "kind": "new",
+          "id": "3609948",
+          "queued": "2026-12-16",
+          "job": {
+            "id": "3609948",
+            "title": "현대오토에버 경력직원 모집",
+            "url": "https://hibrain.net/recruitment/recruits/3609948",
+            "period": "관련URL참조",
+            "start_date": "",
+            "end_date": "",
+            "always_open": false,
+            "org": "",
+            "industry": "",
+            "employment_type": "",
+            "registered": "26.12.15",
+            "late": ""
+          }
+        },
+        {
+          "kind": "new",
+          "id": "3609878",
+          "queued": "2026-12-16",
+          "job": {
+            "id": "3609878",
+            "title": "광주치매코호트연구단 연구원 모집",
+            "url": "https://hibrain.net/recruitment/recruits/3609878",
+            "period": "",
+            "start_date": "",
+            "end_date": "",
+            "always_open": true,
+            "org": "",
+            "industry": "",
+            "employment_type": "",
+            "registered": "26.12.15",
+            "late": ""
+          }
+        },
+        {
+          "kind": "new",
+          "id": "3609857",
+          "queued": "2026-12-16",
+          "job": {
+            "id": "3609857",
+            "title": "고려대학교 심리학부 겸임교수 모집",
+            "url": "https://hibrain.net/recruitment/recruits/3609857",
+            "period": "공고문참조",
+            "start_date": "",
+            "end_date": "",
+            "always_open": false,
+            "org": "",
+            "industry": "",
+            "employment_type": "",
+            "registered": "26.12.15",
+            "late": ""
+          }
+        },
+        {
+          "kind": "new",
+          "id": "3609823",
+          "queued": "2026-12-16",
+          "job": {
+            "id": "3609823",
+            "title": "씨아이이이사우스코리아 2027년 봄학기 강사 모집 : Culture and Cuisine in Korea (한국의 문화와 음식) / Family, Schools, and Child Development (가족, 학교 및 아동 발달)",
+            "url": "https://hibrain.net/recruitment/recruits/3609823",
+            "period": "",
+            "start_date": "",
+            "end_date": "",
+            "always_open": true,
+            "org": "",
+            "industry": "",
+            "employment_type": "",
+            "registered": "26.12.15",
+            "late": ""
+          }
+        },
+        {
+          "kind": "new",
+          "id": "3609821",
+          "queued": "2026-12-16",
+          "job": {
+            "id": "3609821",
+            "title": "보스반도체 SoC Bus & Fabric Architecture Lead 채용",
+            "url": "https://hibrain.net/recruitment/recruits/3609821",
+            "period": "",
+            "start_date": "",
+            "end_date": "",
+            "always_open": true,
+            "org": "",
+            "industry": "",
+            "employment_type": "",
+            "registered": "26.12.15",
+            "late": ""
+          }
+        },
+        {
+          "kind": "new",
+          "id": "3609819",
+          "queued": "2026-12-16",
+          "job": {
+            "id": "3609819",
+            "title": "전북특별자치도 군산의료원 응급의학과 의사직 모집",
+            "url": "https://hibrain.net/recruitment/recruits/3609819",
+            "period": "",
+            "start_date": "",
+            "end_date": "",
+            "always_open": true,
+            "org": "",
+            "industry": "",
+            "employment_type": "",
+            "registered": "26.12.15",
+            "late": ""
+          }
+        },
+        {
+          "kind": "new",
+          "id": "3609818",
+          "queued": "2026-12-16",
+          "job": {
+            "id": "3609818",
+            "title": "전북특별자치도 군산의료원 가정의학과 의사직 모집",
+            "url": "https://hibrain.net/recruitment/recruits/3609818",
+            "period": "",
+            "start_date": "",
+            "end_date": "",
+            "always_open": true,
+            "org": "",
+            "industry": "",
+            "employment_type": "",
+            "registered": "26.12.15",
+            "late": ""
+          }
+        }
+      ]
     }
   }
 }
