@@ -808,42 +808,33 @@ def test_enrichment_stops_after_repeated_empty_pages(monkeypatch, capsys):
     assert "확인 페이지" in capsys.readouterr().out
 
 
-GENERIC = {"_no_posting": True, "_title": "고급두뇌를 위한 하이브레인넷(hibrain.net)"}
+LOGIN_PAGE = (Path(__file__).parent / "fixtures" / "members_only.html").read_text(encoding="utf-8")
 
 
-def test_postings_closed_earlier_today_are_not_announced(env, monkeypatch):
-    """회귀(12/14 22:50 실행): 상위 30건이 모두 오늘 마감이라 상세가 이미 내려가 있었다. 이를 차단으로
-    오인해 보강을 멈췄고, 링크가 첫 화면으로 가는 공고를 그대로 보냈다."""
+def test_login_page_means_members_only_not_blocked(monkeypatch):
+    monkeypatch.setattr(scraper.requests, "get", lambda *a, **k: HTTPResp(200, LOGIN_PAGE))
+    assert scraper.fetch_job_detail("1") == {"_members_only": True}
+
+
+def test_members_only_postings_are_sent_with_label(env, monkeypatch):
+    """회귀(#28): 로그인 화면을 '이미 내려간 공고'로 오인해, 오늘·내일 마감인 정상 공고를 버릴 수 있었다."""
     monkeypatch.setattr(scraper, "ENRICH", True)
-    end_today = "26.11.12"                                            # TODAY = 11/12
-    env.site["jobs"] = [job(i, end_date=end_today, d_day=0) for i in (1, 2, 3, 4)] + [job(9)]
+    env.site["jobs"] = ([job(i, end_date="26.11.12", d_day=0) for i in (1, 2)]
+                        + [job(i, end_date="26.11.13", d_day=1) for i in (3, 4)] + [job(9)])
     calls = []
 
     def detail(i):
         calls.append(i)
-        return dict(GENERIC) if i != "9" else {"org": "서울대", "industry": "대학", "found": True}
+        return {"_members_only": True} if i != "9" else {"org": "서울대", "industry": "대학", "found": True}
 
     real_enrich = scraper.enrich_jobs
     monkeypatch.setattr(scraper, "enrich_jobs", lambda jobs: real_enrich(jobs, fetcher=detail))
     assert env.run() == 0
-    assert len(calls) == 5, "오늘 마감 공고의 빈 페이지를 차단으로 오인해 멈췄다"
-    assert env.slack.ids_to(A) == ["9"]
-    assert set(env.seen()) >= {"1", "2", "3", "4", "9"}, "알리지 않은 공고도 다시 찾지 않도록 기록해야 한다"
-
-
-def test_empty_pages_on_far_deadlines_still_mean_block_and_drop_nothing(monkeypatch):
-    monkeypatch.setattr(scraper, "ENRICH", True)
-    monkeypatch.setattr(scraper, "ENRICH_WORKERS", 1)
-    jobs = [job(i, d_day=0) for i in range(2)] + [job(i) for i in range(2, 8)]   # 2건 오늘 마감, 나머지 D-18
-    calls = []
-
-    def fetcher(i):
-        calls.append(i)
-        return dict(GENERIC)
-
-    scraper.enrich_jobs(jobs, fetcher=fetcher)
-    assert len(calls) == 5, "마감이 먼 공고에서 빈 페이지가 3건 쌓이면 멈춰야 한다"
-    assert not any(j.get("_gone") for j in jobs), "차단이 의심되면 아무것도 마감으로 치지 않는다"
+    assert len(calls) == 5, "회원전용 공고를 차단으로 오인해 멈췄다"
+    assert sorted(env.slack.ids_to(A)) == ["1", "2", "3", "4", "9"], "열려 있는 회원전용 공고를 버렸다"
+    blocks = [b for _, m in env.slack.posts for b in m["attachments"][0]["blocks"] if b.get("accessory")]
+    locked = {b["accessory"]["url"].rsplit("/", 1)[-1] for b in blocks if "회원전용" in b["text"]["text"]}
+    assert locked == {"1", "2", "3", "4"}
 
 
 def test_fetch_job_detail_flags_blocking(monkeypatch):
