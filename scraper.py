@@ -96,7 +96,6 @@ OUTBOX_MAX_PENDING = _env_int("OUTBOX_MAX_PENDING", 1000)
 # 목록에서 빠져 영영 못 보게 된다. 그런 공백 뒤에는 진행 중 공고 목록(ING)을 몇 페이지
 # 더 읽어 메운다. 이 사이트는 봇을 반기지 않으므로 상한을 두고 천천히 읽는다.
 LIST_WINDOW_DAYS = 3
-CATCHUP_AFTER_HOURS = _env_int("CATCHUP_AFTER_HOURS", 60)
 # 진행 중 목록은 1,100건 안팎(약 44페이지)이다. 상한에 닿으면 사실상 목록 전체를 읽은 것이다.
 CATCHUP_MAX_PAGES = _env_int("CATCHUP_MAX_PAGES", 45)
 CATCHUP_DELAY = _env_int("CATCHUP_DELAY", 2)
@@ -574,11 +573,13 @@ def catchup_url(page: int) -> str:
 
 
 def needs_catchup(last_success: str) -> bool:
-    """마지막 성공이 목록 창을 거의 넘길 만큼 오래됐으면 True. 기록이 없으면 판단하지 않는다."""
-    if not last_success:
-        return False
-    hours = _hours_since(last_success)
-    return hours != float("inf") and hours >= CATCHUP_AFTER_HOURS
+    """마지막 성공일이 신규 목록이 덮는 날짜보다 앞이면 True. 기록이 없으면 판단하지 않는다.
+
+    신규 목록은 72시간이 아니라 날짜로 자른다(2026-12 실측: 오늘·어제·그제). 그래서 시간으로 재면
+    월 13:45 성공 → 목 01:00 성공(59시간)처럼 월요일 오후 공고가 빠지는 경우를 놓친다.
+    """
+    since = _parse_date((last_success or "")[:10])
+    return since is not None and (_today_kst() - since).days >= LIST_WINDOW_DAYS
 
 
 def catchup_start(health: dict) -> str:
@@ -665,7 +666,11 @@ def catch_up(gap_from: str, recent_count: int, fetcher=None,
         if dates:
             log(f"  {page}페이지: {len(rows)}건, {max(dates):%m/%d}~{min(dates):%m/%d} "
                 f"(중앙값 {_upper_median(dates):%m/%d})")
-        if not anchored and page > 1 and dates and max(dates) < window_start:
+        # 시작 페이지가 3일 목록과 이어지는지: 절반 이상이 그 목록에 실제로 있어야 한다. 날짜만 보면
+        # 끌어올린 공고 한 줄(최근 날짜) 때문에 너무 깊은 곳을 안쪽으로 오인해 사이를 건너뛴다.
+        overlaps = (sum(r["id"] in known_ids for r in rows) * 2 >= len(rows) if known_ids
+                    else not dates or max(dates) >= window_start)
+        if not anchored and page > 1 and not overlaps:
             page = max(1, page // 2)
             log(f"  시작 지점이 3일 경계를 지나쳐 {page}페이지로 물러납니다.")
             continue

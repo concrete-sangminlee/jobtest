@@ -890,13 +890,29 @@ def test_rows_carry_registered_date():
     assert jobs[0]["registered"] == "26.11.25"
 
 
-def test_needs_catchup_only_after_long_gap(monkeypatch):
-    from datetime import timedelta
-    monkeypatch.setattr(scraper, "CATCHUP_AFTER_HOURS", 60)
-    ago = lambda h: (datetime.now(scraper.KST) - timedelta(hours=h)).isoformat(timespec="minutes")
-    assert scraper.needs_catchup(ago(70)) is True
-    assert scraper.needs_catchup(ago(30)) is False
-    assert scraper.needs_catchup("") is False, "기록이 없으면 보충하지 않는다"
+@pytest.mark.parametrize("last, expected", [
+    ("2026-11-10T00:05+09:00", False),     # 그제: 신규 목록이 덮는다 (오늘 = 11/12)
+    ("2026-11-09T23:50+09:00", True),      # 48시간 남짓이어도 11/9은 목록에 없다
+    ("2026-11-09T13:45+09:00", True),      # 회귀: 59시간 공백을 '60시간 미만'이라며 넘겼다
+    ("2026-11-01T10:00+09:00", True),
+    ("", False), ("garbage", False),
+])
+def test_needs_catchup_goes_by_calendar_date(monkeypatch, last, expected):
+    monkeypatch.setattr(scraper, "_today_kst", lambda: TODAY)
+    assert scraper.needs_catchup(last) is expected
+
+
+def test_one_bumped_new_row_does_not_fake_the_starting_point(monkeypatch):
+    """깊은 페이지에 최근 날짜로 끌어올린 공고가 섞여도 3일 목록과 이어지는 곳까지 물러나야 한다."""
+    monkeypatch.setattr(scraper, "_today_kst", lambda: TODAY)
+    pages = {1: [(1, "26.11.12"), (2, "26.11.11"), (3, "26.11.10")],
+             2: [(4, "26.11.09"), (5, "26.11.09"), (6, "26.11.09")],
+             3: [(7, "26.11.09"), (8, "26.11.08"), (9, "26.11.08")],
+             4: [(10, "26.11.12"), (11, "26.11.07"), (12, "26.11.07")],
+             5: [(13, "26.11.06"), (14, "26.11.05"), (15, "26.11.05")]}
+    jobs, info = scraper.catch_up("2026-11-08T10:00+09:00", 125,          # 125 × 0.8 / 25 = 4페이지부터
+                                  lambda u: list_html(pages.get(page_of(u), [])), known_ids={"1", "2", "3", "10"})
+    assert {str(i) for i in range(4, 13)} <= {j["id"] for j in jobs}, "3일 목록과 시작 지점 사이를 건너뛰었다"
 
 
 def page_of(url):
