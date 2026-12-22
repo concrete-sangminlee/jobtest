@@ -744,6 +744,11 @@ def _page_title(html: str) -> str:
     return _clean(unescape(m.group(1)))[:60] if m else ""
 
 
+def _is_login_page(html: str) -> bool:
+    """회원전용 공고의 상세 주소가 돌려주는 로그인 화면인가. (HTTP 200, 제목은 사이트 기본 제목)"""
+    return "회원전용" in html and re.search(r"""name=["']passwd["']""", html) is not None
+
+
 def fetch_job_detail(job_id: str) -> dict:
     """한 공고의 상세 정보를 가져온다. 실패하면 빈 dict, 차단/제한이면 BLOCKED."""
     try:
@@ -758,8 +763,9 @@ def fetch_job_detail(job_id: str) -> dict:
         resp.raise_for_status()
         detail = parse_job_detail(resp.text)
         if not detail["found"]:
-            # 200인데 공고 정보가 없다: 차단/확인 페이지일 가능성이 크다. (2026-12-04: 누락 보충
-            # 31페이지 직후 상세 30건 중 28건이 이렇게 비어 있었다) 제목을 남겨 원인을 알 수 있게 한다.
+            if _is_login_page(resp.text):
+                return {"_members_only": True}
+            # 로그인 화면도 아닌데 공고 정보가 없다: 차단/확인 페이지이거나 삭제된 공고다.
             return {"_no_posting": True, "_title": _page_title(resp.text)}
         return detail
     except (requests.RequestException, ValueError) as e:
@@ -787,31 +793,22 @@ def enrich_jobs(jobs: list[dict], fetcher=fetch_job_detail) -> int:
     if first is BLOCKED or first.get("_blocked"):
         warn(f"상세 페이지 요청이 차단되어 보강을 건너뜁니다. ({len(targets)}건은 제목·기간만으로 발송)")
         return 0
-    # 공고 정보 없는 200 응답(사이트 기본 페이지)은 마감됐거나 내려간 공고에서 온다. 마감일이 오늘·내일인
-    # 공고라면 자연스럽다(마감 시각이 지나면 상세가 내려간다. 2026-12-14 22:50 실행: 상위 30건이 모두
-    # 오늘 마감이라 전부 기본 페이지). 마감이 아직 먼 공고에서 이런 응답이 ENRICH_EMPTY_LIMIT건 쌓이면
-    # 차단·확인 페이지로 보고 멈춘다.
-    def expected_gone(job):
-        d = job.get("d_day")
-        return d is not None and d <= 1 and not job.get("always_open")
-
-    rest = targets[1:]
-    state = {"odd": 0, "gone": 0, "titles": [], "stopped": False}
+    # 회원전용 공고는 로그인 화면을 돌려준다. 열려 있는 정상 공고이므로 표시만 하고 그대로 알린다.
+    # (2026-12-22 실측: 마감 임박 30건 중 15건. 예전에는 차단이나 '이미 내려간 공고'로 오인했다)
+    # 로그인 화면도 공고도 아닌 응답이 ENRICH_EMPTY_LIMIT건 쌓이면 차단으로 보고 멈춘다.
+    state = {"odd": 0, "title": "", "stopped": False}
     lock = threading.Lock()
 
-    def note(job, d):
+    def note(d):
         if d.get("_blocked"):
             state["stopped"] = True
         elif d.get("_no_posting"):
-            state["titles"].append(d.get("_title", ""))
-            if expected_gone(job):
-                state["gone"] += 1
-            else:
-                state["odd"] += 1
-                if state["odd"] >= ENRICH_EMPTY_LIMIT:
-                    state["stopped"] = True
+            state["odd"] += 1
+            state["title"] = state["title"] or d.get("_title", "")
+            if state["odd"] >= ENRICH_EMPTY_LIMIT:
+                state["stopped"] = True
 
-    note(targets[0], first)
+    note(first)
 
     def fetch_one(job):
         with lock:
@@ -819,29 +816,31 @@ def enrich_jobs(jobs: list[dict], fetcher=fetch_job_detail) -> int:
                 return {}
         d = fetcher(job["id"])
         with lock:
-            note(job, d)
+            note(d)
         return d
 
+    rest = targets[1:]
     workers = max(1, min(ENRICH_WORKERS, len(rest) or 1))
     with ThreadPoolExecutor(max_workers=workers) as pool:
         details = [first] + list(pool.map(fetch_one, rest))
-    enriched = 0
-    suspect_block = state["stopped"]
+    enriched = members = 0
     for job, detail in zip(targets, details, strict=True):
-        if detail.get("_no_posting") and expected_gone(job) and not suspect_block:
-            job["_gone"] = True     # 마감 시각이 지나 사이트에서 내려간 공고. 알리지 않는다.
-        if not detail or detail.get("_blocked") or detail.get("_no_posting"):
+        if detail.get("_members_only"):
+            job["members_only"] = True
+            members += 1
+        if not detail or any(detail.get(k) for k in ("_blocked", "_no_posting", "_members_only")):
             continue
         for key in ("org", "industry", "employment_type", "summary"):
             if detail.get(key):
                 job[key] = detail[key]
         if detail.get("org") or detail.get("industry"):
             enriched += 1
-    example = next((t for t in state["titles"] if t), "")
+    if members:
+        log(f"  회원전용 공고 {members}건 — 상세는 로그인해야 보입니다. 제목·기간으로 알립니다.")
     if state["stopped"]:
-        warn(f"상세 보강 도중 차단 또는 공고 정보 없는 응답이 이어져(예: '{example}') 나머지 요청을 멈췄습니다.")
+        warn(f"상세 보강 도중 차단 또는 공고 정보 없는 응답이 이어져(예: '{state['title']}') 나머지 요청을 멈췄습니다.")
     elif state["odd"]:
-        log(f"  공고 정보 없는 상세 페이지 {state['odd']}건 (삭제·비공개 공고일 수 있음, 예: '{example}')")
+        log(f"  공고 정보 없는 상세 페이지 {state['odd']}건 (삭제된 공고일 수 있음, 예: '{state['title']}')")
     log(f"상세 보강 완료: {enriched}/{len(targets)}건")
     return enriched
 
@@ -917,6 +916,8 @@ def _job_block(job: dict) -> dict:
         when = f"{when}  ｜  _{late}_" if when else f"_{late}_"
     if when:
         lines.append(f"> 📅 {when}")
+    if job.get("members_only"):
+        lines.append("> 🔒 회원전용 — 로그인해야 상세가 보입니다")
 
     meta = " · ".join(mrk(x, 100) for x in (job.get("org"), job.get("industry"),
                                            job.get("employment_type")) if x)
@@ -1185,7 +1186,7 @@ def run_capacity() -> int:
 
 OUTBOX_VERSION = 1
 SNAPSHOT_KEYS = ("id", "title", "url", "period", "start_date", "end_date",
-                 "always_open", "org", "industry", "employment_type", "registered", "late")
+                 "always_open", "org", "industry", "employment_type", "registered", "late", "members_only")
 
 
 def channel_key(url: str) -> str:
@@ -1727,11 +1728,6 @@ def run_live(jobs: list[dict], fetch_ok: bool, urls: list[str], seen: list[str],
     closed = [j for j in kept if not j.get("always_open") and j.get("d_day") is not None and j["d_day"] < 0]
     if closed:
         log(f"이미 마감된 공고 {len(closed)}건은 알리지 않습니다.")
-    # 오늘·내일 마감인데 상세 페이지가 이미 내려간 공고: 링크가 사이트 첫 화면으로 가니 보내 봐야 쓸모없다.
-    gone = [j for j in kept if j.get("_gone") and j not in closed]
-    if gone:
-        log(f"마감 시각이 지나 사이트에서 내려간 공고 {len(gone)}건은 알리지 않습니다.")
-    closed += gone
     kept = [j for j in kept if j not in closed]
     kept_ids = {j["id"] for j in kept}
     filtered = [j for j in claimed if j["id"] not in kept_ids]

@@ -1,0 +1,22 @@
+<!-- 회원전용 공고의 상세 주소가 돌려준 실제 로그인 화면 일부 (2026-12-22) -->
+<html><head><title>고급두뇌를 위한 하이브레인넷(hibrain.net)</title></head><body>
+<span>    회원전용 메뉴이니 로그인후에 이용바랍니다. 
+                </span>
+<form action="/logins/signin?redirectUrl=%2Frecruitment%2Frecruits%2F3610393" class="login-form" id="idInfo" method="post">
+<div class="form-group userid">
+<input autocomplete="off" class="login-input user-id" id="userid" name="userid" placeholder="아이디" tabindex="1" type="text"/>
+<div class="errorWrap formMessageBlock hbnRED">
+</div> </div>
+<div class="form-group">
+<input autocomplete="off" class="login-input" id="passwd" name="passwd" placeholder="비밀번호" tabindex="2" type="password"/>
+<div class="errorWrap formMessageBlock hbnRED">
+</div> </div>
+<input class="btnSubmit login-button" id="submit-btn" onclick="insertLocalStorage('articleAgreement',true);" tabindex="3" type="submit" value="로그인"/>
+<div class="login-etc-button">
+<input class="input-etc-button" id="isAutoSignin" name="isAutoSignin" type="checkbox" value="true"/>
+<label class="etc-button check left" for="isAutoSignin">자동로그인</label>
+<a class="etc-button right" href="/logins/findpasswd">비밀번호 찾기</a>
+<a class="etc-button right divided-bar" href="/logins/findid">아이디 찾기</a>
+</div>
+</form>
+</body></html>
