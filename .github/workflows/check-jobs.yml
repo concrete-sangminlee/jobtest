@@ -128,7 +128,9 @@ jobs:
             fi
             [ "$attempt" = 4 ] && break
             echo "푸시 실패 — 원격 변경을 가져와 리베이스 후 재시도 ($attempt/3)"
-            if ! git pull --rebase origin "${GITHUB_REF_NAME}"; then
+            if ! git fetch origin "${GITHUB_REF_NAME}"; then
+              echo "원격에 접속하지 못했습니다. 잠시 뒤 다시 시도합니다."   # 충돌이 아니라 일시적 장애
+            elif ! git rebase FETCH_HEAD; then
               git rebase --abort || true
               echo "::error title=상태 푸시 실패::원격의 상태 파일과 충돌했습니다. 다음 실행에서 중복 알림될 수 있습니다. 실행 artifact의 상태 파일로 복구하세요."
               exit 1
