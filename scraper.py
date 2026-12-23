@@ -16,6 +16,7 @@ from typing import Optional
 from urllib.parse import quote
 
 import requests
+from urllib3.exceptions import ProtocolError
 from bs4 import BeautifulSoup
 
 KST = timezone(timedelta(hours=9))
@@ -773,7 +774,7 @@ def fetch_job_detail(job_id: str) -> dict:
             # 로그인 화면도 아닌데 공고 정보가 없다: 차단/확인 페이지이거나 삭제된 공고다.
             return {"_no_posting": True, "_title": _page_title(resp.text)}
         return detail
-    except (requests.RequestException, ValueError) as e:
+    except Exception as e:   # 상세는 덤이다. 예상 못 한 형식 하나가 전체 알림을 막으면 안 된다.
         log(f"  상세 보강 실패 (id={job_id}): {type(e).__name__}")
         return {}
 
@@ -949,11 +950,14 @@ def build_slack_message(
     part: int = 1,
     parts: int = 1,
     color: str = "#0054a6",
+    kind: str = "new",
+    remaining: int = 0,
 ) -> dict:
     """공고 목록을 Slack 메시지로 만든다.
 
-    total은 이번 주기의 전체 신규 건수(분할 전송 시 표시용)이며,
-    part/parts는 분할 번호다.
+    total과 part/parts는 이번 실행에서 보내는 몫 기준이다. 다음 실행으로 넘어가는 건수는
+    remaining으로 따로 알린다. (예전에는 대기열 전체 기준이라 (5/19) 뒤가 사라진 것처럼 보였고,
+    같은 공고가 실행마다 '새로운 263건'으로 다시 세어졌다)
     """
     now = datetime.now(KST)
     timestamp = now.strftime("%Y. %m. %d  %H:%M KST")
@@ -964,9 +968,12 @@ def build_slack_message(
     if parts > 1:
         header_line += f"  _({part}/{parts})_"
 
-    summary = f"🏢 하이브레인  ｜  🔔 *{total}건*의 새로운 채용공고"
+    what = "마감이 임박한 채용공고" if kind == "reminder" else "새로운 채용공고"
+    summary = f"🏢 하이브레인  ｜  🔔 *{total}건*의 {what}"
     if parts > 1:
         summary += f"  ｜  이 메시지 {shown}건"
+    if remaining:
+        summary += f"  ｜  나머지 {remaining}건은 다음 실행에 이어서 보냅니다"
     late = sum(1 for j in jobs if j.get("late"))
     if late:
         summary += f"  ｜  ⏪ 수집이 막힌 동안 올라와 늦게 찾은 공고 {late}건 포함"
@@ -1101,7 +1108,12 @@ def post_message(url: str, message: dict, label: str) -> str:
         try:
             resp = requests.post(url, json=message, timeout=SLACK_TIMEOUT, allow_redirects=False)
         except requests.ConnectionError as e:
-            # ConnectTimeout 포함. 연결이 안 됐으니 중복 위험이 없다.
+            if e.args and isinstance(e.args[0], ProtocolError):
+                # 연결된 뒤에 끊겼다. 본문이 갔는지 알 수 없고 Slack이 이미 올렸을 수도 있으니(TLS 협상 중에
+                # 끊긴 경우도 구분되지 않는다) 바로 다시 보내지 않는다.
+                log(f"Slack {label} 응답 전에 연결이 끊김 — 중복을 피하려고 다음 실행에서 재시도합니다.")
+                return "transient"
+            # 연결 자체가 안 됐다(거부·DNS·ConnectTimeout). 전달된 것이 없으니 다시 보내도 된다.
             log(f"Slack {label} 연결 실패: {type(e).__name__}")
             if last:
                 return "transient"
@@ -1247,9 +1259,13 @@ def enqueue(outbox: dict, urls: list[str], jobs: list[dict], kind: str, today: s
     for url in urls:
         ch = outbox["channels"].setdefault(channel_key(url), {"pending": []})
         have = {(it["kind"], it["id"]) for it in ch["pending"]}
+        # 기한이 지나 이번에 버려질 항목은 곧 나갈 알림이 아니다. 리마인더를 막으면 둘 다 안 간다.
+        coming = {it["id"] for it in ch["pending"] if it["kind"] == "new" and _send_by(it) >= today}
         for job in jobs:
             if (kind, job["id"]) in have:
                 continue
+            if kind == "reminder" and job["id"] in coming:
+                continue   # 이 채널에는 아직 첫 알림도 안 갔다. 곧 나갈 신규 알림이 리마인더를 겸한다.
             ch["pending"].append({
                 "kind": kind,
                 "id": job["id"],
@@ -1268,21 +1284,74 @@ def hydrate(item: dict) -> dict:
     return job
 
 
+def _deadline(item: dict) -> str:
+    """공고의 실제 마감일(ISO 날짜). 상시이거나 모르면 빈 문자열."""
+    job = item["job"]
+    end = None if job.get("always_open") else _parse_date(job.get("end_date", ""))
+    return end.date().isoformat() if end else ""
+
+
+def _send_by(item: dict) -> str:
+    """이 항목을 늦어도 언제까지 보내야 하는가: 마감일과 대기열 보관 기한 중 빠른 날(ISO 날짜)."""
+    queued = _parse_date(str(item.get("queued", ""))) or _today_kst()
+    limit = (queued + timedelta(days=max(0, OUTBOX_TTL_DAYS))).date().isoformat()
+    return min(limit, _deadline(item) or limit)
+
+
 def expire(ch: dict, today: str) -> list[dict]:
-    """마감이 지났거나 TTL보다 오래 기다린 항목을 버리고, 대기열 길이를 제한한다."""
+    """마감이 지났거나 TTL보다 오래 기다린 항목을 버리고, 급한 순으로 세운 뒤 길이를 제한한다.
+
+    밀린 공고가 수백 건일 때 새로 찾은 '내일 마감' 공고가 맨 뒤에 서면 차례가 오기 전에 마감된다.
+    그래서 보내야 하는 날이 빠른 순으로 세운다. 보관 기한도 함께 보므로 마감이 먼 오래된 항목이
+    계속 밀려 기한을 넘기지 않는다. 날짜가 같으면 들어온 순서를 지킨다.
+    """
     cutoff = (datetime.fromisoformat(today) - timedelta(days=max(0, OUTBOX_TTL_DAYS))).date().isoformat()
     keep, dropped = [], []
     for it in ch["pending"]:
         d = hydrate(it)["d_day"]
         too_old = str(it.get("queued", today)) < cutoff
         (dropped if (d is not None and d < 0) or too_old else keep).append(it)
-    # 넘치면 뒤쪽(가장 나중에 들어온, 덜 급한 것)을 버린다. 앞쪽은 마감 임박 순으로 넣은 것이다.
+    # 같은 날이면 리마인더끼리 모으고(묶음이 잘게 나뉘지 않게), 그다음 실제 마감이 빠른 것부터.
+    # 실제 마감까지 봐야 한다: 이틀 묵은 대기열은 모두 '내일까지'라, 새로 찾은 내일 마감 공고와 동률이 된다.
+    # 리마인더를 날짜와 무관하게 앞세우면 안 된다: 리마인더가 많은 날 기한이 끝나는 공고가 밀려 버려진다.
+    keep.sort(key=lambda it: (_send_by(it), it["kind"] != "reminder", _deadline(it) or "9999"))
+    # 넘치면 뒤쪽(가장 여유 있는 것)을 버린다.
     limit = max(1, OUTBOX_MAX_PENDING)
     if len(keep) > limit:
         dropped += keep[limit:]
         keep = keep[:limit]
     ch["pending"] = keep
     return dropped
+
+
+def adopt_replaced_channel(outbox: dict, urls: list[str]) -> None:
+    """웹훅 하나를 새로 발급해 바꿔 끼웠다면 밀린 대기열을 새 웹훅으로 옮긴다.
+
+    대기열은 웹훅 주소로 구분되므로, 그냥 두면 안내대로 웹훅을 바꾼 순간 못 보낸 공고가 모두
+    버려진다. 하나가 사라지고 하나가 생긴 경우만 교체로 본다. 채널 추가·삭제나 여러 개가 한꺼번에
+    바뀐 경우는 짝을 알 수 없으므로 옮기지 않는다.
+    """
+    channels = outbox["channels"]
+    live = {channel_key(u) for u in urls}
+    gone, added = [k for k in channels if k not in live], [k for k in live if k not in channels]
+    if len(gone) == 1 and len(added) == 1:
+        channels[added[0]] = channels.pop(gone[0])
+        n = len(channels[added[0]]["pending"])
+        if n:
+            log(f"웹훅이 교체되어 밀린 {n}건을 새 웹훅(#{added[0][:8]})으로 옮깁니다.")
+
+
+def plan_messages(pending: list[dict], per: int, budget: int) -> tuple[dict, dict, int]:
+    """이번 실행에서 나갈 (종류별 건수, 종류별 메시지 수, 다음 실행으로 넘어갈 건수)."""
+    counts, parts, i = dict.fromkeys(MESSAGE_STYLE, 0), dict.fromkeys(MESSAGE_STYLE, 0), 0
+    while i < len(pending) and budget > 0:
+        kind, n = pending[i]["kind"], 0
+        while i < len(pending) and pending[i]["kind"] == kind and n < per:
+            i, n = i + 1, n + 1
+        counts[kind] += n
+        parts[kind] += 1
+        budget -= 1
+    return counts, parts, len(pending) - i
 
 
 MESSAGE_STYLE = {
@@ -1300,7 +1369,8 @@ def drain(outbox: dict, urls: list[str], seen: list[str], today: str) -> dict:
     """
     seen_set = set(seen)
     per = per_message()
-    stats = {"delivered": {}, "failed": [], "dead": [], "expired": 0, "rejected": [], "backlog": 0}
+    stats = {"delivered": {}, "failed": [], "dead": [], "expired": 0, "rejected": [], "backlog": 0,
+             "dead_urls": []}
 
     def settle(ch, items):
         """항목을 대기열에서 빼고, 신규 공고는 seen에 기록한다. 대기열을 먼저 저장한다."""
@@ -1324,10 +1394,9 @@ def drain(outbox: dict, urls: list[str], seen: list[str], today: str) -> dict:
             warn(f"{label}: 오래되었거나 마감된 미전송 공고 {len(gone)}건을 대기열에서 정리했습니다.")
             settle(ch, gone)
 
-        counts = {k: sum(1 for it in ch["pending"] if it["kind"] == k) for k in MESSAGE_STYLE}
-        parts = {k: math.ceil(counts[k] / per) for k in MESSAGE_STYLE}
-        part_no = {k: 0 for k in MESSAGE_STYLE}
         budget = max(1, MAX_MESSAGES)
+        counts, parts, remaining = plan_messages(ch["pending"], per, budget)
+        part_no = {k: 0 for k in MESSAGE_STYLE}
         rejected_here = 0
 
         while ch["pending"] and budget > 0:
@@ -1341,10 +1410,10 @@ def drain(outbox: dict, urls: list[str], seen: list[str], today: str) -> dict:
             part_no[kind] += 1
 
             def build(items, title=title, color=color, total=counts[kind],
-                      part=part_no[kind], nparts=parts[kind]):
+                      part=part_no[kind], nparts=parts[kind], kind=kind, remaining=remaining):
                 return build_slack_message(
                     [hydrate(it) for it in items], title=title, color=color,
-                    total=total, part=part, parts=nparts,
+                    total=total, part=part, parts=nparts, kind=kind, remaining=remaining,
                 )
 
             result = post_message(url, build(batch), label)
@@ -1393,6 +1462,8 @@ def drain(outbox: dict, urls: list[str], seen: list[str], today: str) -> dict:
                 continue
 
             (stats["dead"] if result == "dead" else stats["failed"]).append(label)
+            if result == "dead":
+                stats["dead_urls"].append(url)
             break
 
         stats["backlog"] += len(ch["pending"])
@@ -1449,6 +1520,7 @@ def track_jobs(tracked: dict, jobs: list[dict]) -> dict:
             "org": job.get("org", ""),
             "industry": job.get("industry", ""),
             "employment_type": job.get("employment_type", ""),
+            "members_only": bool(job.get("members_only")),
             "reminded": already,
         })
     return tracked
@@ -1458,7 +1530,7 @@ def due_reminders(tracked: dict) -> list[dict]:
     """오늘 리마인더를 보낼 공고. 보냄 표시를 tracked에 바로 남긴다.
 
     지나간 기준을 한 번에 모두 소비한다. D-1에 처음 확인된 공고가 D-3·D-1 기준으로
-    이틀 연속 알림되는 일이 없다. 전송은 대기열이 책임지므로 되돌리기가 필요 없다.
+    두 번 알림되는 일이 없다. 전송은 대기열이 책임지므로 되돌리기가 필요 없다.
     """
     due = []
     for job_id, info in tracked.items():
@@ -1481,6 +1553,7 @@ def due_reminders(tracked: dict) -> list[dict]:
             "industry": info.get("industry", ""),
             "employment_type": info.get("employment_type", ""),
             "always_open": False,
+            "members_only": bool(info.get("members_only")),
             "d_day": d,
         })
     due.sort(key=sort_key)
@@ -1498,7 +1571,7 @@ def _now_iso() -> str:
 def load_health() -> dict:
     data = _read_json(HEALTH_FILE, dict, "health.json")
     recent = data.get("recent") or ""
-    return {
+    health = {
         "consecutive_failures": int(data.get("consecutive_failures") or 0),
         "failing_since": data.get("failing_since") or "",
         "last_error": data.get("last_error") or "",
@@ -1507,9 +1580,14 @@ def load_health() -> dict:
         "last_success": data.get("last_success") or "",
         # 누락 보충이 차단으로 끊긴 공백의 시작. 다음 수집 성공 때 여기서부터 다시 메운다.
         "backfill_from": data.get("backfill_from") or "",
+        # 죽은 웹훅을 마지막으로 알린 시각. 모든 채널이 살아 있으면 비운다.
+        "dead_alert": data.get("dead_alert") or "",
         # 최근 수집 결과. 'o' 성공, 'x' 실패, 오래된 것부터.
         "recent": "".join(c for c in str(recent) if c in "ox")[-HEALTH_HISTORY:],
     }
+    # 보내지 못한 복구 알림의 내용. 보낼 때까지만 남아 있다.
+    health.update({k: data[k] for k in ("recovered_from", "recovered_note") if data.get(k)})
+    return health
 
 
 def save_health(health: dict) -> None:
@@ -1612,6 +1690,37 @@ def build_health_message(action: str, health: dict) -> dict:
     }]}
 
 
+def report_dead_channels(health: dict, labels: list[str], dead_urls: list[str]) -> None:
+    """죽은 공고 채널을 아직 살아 있는 웹훅(경보 채널, 없으면 다른 공고 채널)으로 알린다.
+
+    죽은 채널에는 알릴 방법이 없다. 경보 채널을 따로 두라고 안내하는 이유가 이것이다.
+    HEALTH_REALERT_HOURS마다 한 번만 알리고, 채널이 모두 살아나면 기록을 지운다.
+    """
+    if not dead_urls:
+        if health.get("dead_alert"):
+            health["dead_alert"] = ""
+            save_health(health)
+        return
+    targets = [u for u in dict.fromkeys(alert_webhooks() + configured_webhooks()) if u not in dead_urls]
+    if not targets or _hours_since(health.get("dead_alert", "")) < HEALTH_REALERT_HOURS:
+        return
+    text = (f"🚨 *공고 채널로 알림을 보낼 수 없습니다.*\n• {', '.join(labels)}: 웹훅이 삭제됐거나 채널이 보관되었습니다.\n"
+            f"• Slack 앱에서 웹훅을 새로 만들어 `SLACK_WEBHOOK_URL` 시크릿을 바꿔 주세요. "
+            f"못 보낸 공고는 {OUTBOX_TTL_DAYS}일까지 보관했다가 새 웹훅으로 보냅니다.")
+    if len(dead_urls) > 1:
+        # 한꺼번에 바꾸면 어느 대기열이 어느 웹훅 것인지 알 수 없어 옮기지 못한다.
+        text += "\n• 여러 개라면 *하나씩* 바꾸고, 사이에 예약 실행이 한 번 지나가게 해 주세요. 한꺼번에 바꾸면 밀린 공고를 옮기지 못합니다."
+    run_url = _run_url()
+    if run_url:
+        text += f"\n• 실행 로그: <{run_url}|GitHub Actions>"
+    # 경보 채널이 따로 있으면 거기만, 없으면 살아 있는 첫 공고 채널에만 보낸다.
+    message = {"attachments": [{"color": "#e01e5a", "fallback": "🚨 공고 채널로 알림을 보낼 수 없습니다.",
+                                "blocks": [{"type": "section", "text": {"type": "mrkdwn", "text": text}}]}]}
+    if any(send_to_slack(message, [u])[0] for u in targets[:1]):
+        health["dead_alert"] = _now_iso()
+        save_health(health)
+
+
 def send_health_alert(action: str, health: dict) -> bool:
     urls = alert_webhooks()
     if not urls:
@@ -1706,7 +1815,11 @@ def run_test_message(jobs: list[dict], urls: list[str], summary: dict) -> bool:
 
 
 def run_live(jobs: list[dict], fetch_ok: bool, urls: list[str], seen: list[str],
-             outbox: dict, summary: dict) -> None:
+             outbox: dict, summary: dict, on_queued=None) -> dict:
+    """새 공고를 대기열에 저장하고 보낸다. 전송 결과(stats)를 돌려준다.
+
+    on_queued는 대기열이 디스크에 저장된 직후, 전송 전에 불린다.
+    """
     today = _today_kst().date().isoformat()
 
     # 1) 신규 공고 선별: seen에도 없고 대기열에도 없는 것.
@@ -1759,6 +1872,8 @@ def run_live(jobs: list[dict], fetch_ok: bool, urls: list[str], seen: list[str],
         save_seen(seen)
     if REMINDER_DAYS or TRACKED_FILE.exists():
         save_tracked(prune_tracked(tracked))
+    if on_queued:
+        on_queued()
 
     # 5) 채널별로 보낸다. 묶음마다 저장한다.
     stats = drain(outbox, urls, seen, today)
@@ -1772,6 +1887,7 @@ def run_live(jobs: list[dict], fetch_ok: bool, urls: list[str], seen: list[str],
         summary["problems"].append(f"{label}: 전송 실패 — 미전송분은 다음 실행에 다시 보냅니다.")
     if stats["rejected"]:
         summary["problems"].append(f"Slack이 메시지를 거부해 건너뛴 공고: {', '.join(stats['rejected'])}")
+    return stats
 
 
 def main(argv: Optional[list[str]] = None) -> int:
@@ -1855,6 +1971,7 @@ def main(argv: Optional[list[str]] = None) -> int:
         return finish(0 if fetch_ok else 1)
 
     # ---- live ----
+    adopt_replaced_channel(outbox, urls)
     health = load_health()
     failing_since = health.get("last_success") or health.get("failing_since", "")
 
@@ -1879,7 +1996,10 @@ def main(argv: Optional[list[str]] = None) -> int:
                    outage_hours=round(outage_hours(health), 1),
                    last_success=health.get("last_success", ""),
                    success_rate=success_rate(health))
-    save_health(health)
+    if not fetch_ok:
+        save_health(health)
+    # 성공은 찾은 공고가 대기열에 저장된 뒤에 기록한다(on_queued). 먼저 기록하면 그 사이에 죽었을 때
+    # 다음 실행이 '공백 없음'으로 보고 누락 보충을 건너뛰어 그 공고를 영영 잃는다.
 
     if not fetch_ok:
         detail = (f"공고 수집 실패 (연속 {health['consecutive_failures']}회, "
@@ -1891,11 +2011,13 @@ def main(argv: Optional[list[str]] = None) -> int:
             warn(f"{detail} — {HEALTH_ALERT_HOURS}시간 동안 성공하지 못하면 경보를 보냅니다.")
 
     # 수집이 실패해도 밀린 대기열과 리마인더는 보낸다.
-    run_live(jobs, fetch_ok, urls, seen, outbox, summary)
+    stats = run_live(jobs, fetch_ok, urls, seen, outbox, summary,
+                     on_queued=(lambda: save_health(health)) if fetch_ok else None)
+    report_dead_channels(health, stats["dead"], stats["dead_urls"])
 
     if action:
         if action == "recovered":
-            health["recovered_from"] = failing_since
+            health.setdefault("recovered_from", failing_since)   # 재시도라면 처음 기록한 시각을 쓴다
             if summary.get("late_queued"):
                 health["recovered_note"] = (f"수집이 막힌 동안 올라온 진행 중 공고 {summary['late_queued']}건을 "
                                             f"더 찾아 차례로 보냅니다.")
@@ -1906,8 +2028,14 @@ def main(argv: Optional[list[str]] = None) -> int:
             health["alerted"] = False
             save_health(health)
             summary["problems"].append("수집 실패 경보를 Slack에 보내지 못했습니다.")
-        health.pop("recovered_from", None)
-        health.pop("recovered_note", None)
+        else:
+            # 복구 알림이 안 나갔다. 경보 상태로 되돌려 다음 성공 때 다시 보낸다.
+            health["alerted"] = True
+            save_health(health)
+            return finish(1 if summary["problems"] else 0)
+        if health.pop("recovered_from", None) or health.pop("recovered_note", None):
+            health.pop("recovered_note", None)
+            save_health(health)
 
     return finish(1 if summary["problems"] else 0)
 

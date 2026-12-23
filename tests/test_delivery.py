@@ -846,9 +846,11 @@ def test_enqueue_does_not_duplicate_pending_items():
     ob = {"version": 1, "channels": {}}
     scraper.enqueue(ob, [A], [job(1), job(2)], "new", "2026-11-12")
     scraper.enqueue(ob, [A], [job(1)], "new", "2026-11-12")
-    scraper.enqueue(ob, [A], [job(1)], "reminder", "2026-11-12")   # 종류가 다르면 별개
+    scraper.enqueue(ob, [A], [job(1)], "reminder", "2026-11-12")
+    scraper.enqueue(ob, [A], [job(3)], "reminder", "2026-11-12")
     items = ob["channels"][scraper.channel_key(A)]["pending"]
-    assert [(it["kind"], it["id"]) for it in items] == [("new", "1"), ("new", "2"), ("reminder", "1")]
+    # 1번은 이 채널에 첫 알림도 아직 안 갔으니 리마인더를 따로 넣지 않는다.
+    assert [(it["kind"], it["id"]) for it in items] == [("new", "1"), ("new", "2"), ("reminder", "3")]
 
 
 def test_already_closed_jobs_are_recorded_but_not_announced(env):

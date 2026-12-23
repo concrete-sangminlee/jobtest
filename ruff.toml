@@ -5,3 +5,7 @@ line-length = 120
 [lint]
 select = ["E", "F", "W", "B"]
 ignore = ["E501", "E731"]
+
+[lint.per-file-ignores]
+# 다른 테스트 파일의 픽스처를 가져와 인자로 받는 것을 재정의로 오인한다.
+"tests/test_resilience.py" = ["F811"]
