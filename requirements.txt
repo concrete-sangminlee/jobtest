@@ -1,3 +1,11 @@
-# 정확히 고정한다. 무인 cron이 새 파서 버전을 테스트 없이 받지 않게.
+# 정확히 고정한다. 무인 cron이 새 버전을 테스트 없이 받지 않게.
 requests==2.34.2
 beautifulsoup4==4.15.0
+
+# 위 두 패키지가 끌어오는 것. 여기 없으면 실행할 때마다 그날의 최신판이 설치된다.
+certifi==2026.11.20
+charset-normalizer==3.5.3
+idna==3.22
+soupsieve==4.1.6
+typing-extensions==4.16.0
+urllib3==2.8.1

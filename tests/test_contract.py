@@ -3,10 +3,12 @@ import json
 import os
 import re
 import subprocess
+from importlib.metadata import requires
 from pathlib import Path
 from urllib.parse import parse_qs, urlsplit
 
 import pytest
+from packaging.requirements import Requirement
 from test_delivery import A, B, HTTPResp, Resp, env, job, list_html, no_sleep_and_fresh_breaker  # noqa: F401
 from test_resilience import persist_script
 
@@ -141,3 +143,17 @@ def test_checking_two_webhooks_fails_if_either_is_dead(env, monkeypatch):
     env.site["jobs"] = [job(i) for i in range(1, 31)]
     assert env.run("--mode", "test-message") == 1
     assert len(env.slack.ids_to(A)) == 20, "목록을 가져왔으면 실제 공고로 보내야 한다"
+
+
+def test_everything_the_live_job_installs_is_pinned():
+    """빠진 의존성은 실행 때마다 최신판이 설치된다. Dependabot도 적혀 있는 것만 갱신한다."""
+    lines = (ROOT / "requirements.txt").read_text(encoding="utf-8").splitlines()
+    pinned = {line.split("==")[0].lower() for line in lines if "==" in line}
+    todo, needed = ["requests", "beautifulsoup4"], set()
+    while todo:
+        name = todo.pop()
+        if name not in needed:
+            needed.add(name)
+            todo += [r.name.lower().replace("_", "-") for r in map(Requirement, requires(name) or [])
+                     if not r.marker or r.marker.evaluate({"extra": ""})]
+    assert needed == pinned
