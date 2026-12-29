@@ -196,15 +196,18 @@ def test_unknown_deadline_text_is_kept_open_and_reported(dec2, capsys):
     assert "마감 표기를 해석하지 못한 공고 1건" in capsys.readouterr().out
 
 
-def test_reference_only_period_is_shown_but_always_open_uses_badge(dec2):
+@pytest.mark.parametrize("site_text, always_open", [("공고문참조", False), ("채용시까지", True), ("상시", True)])
+def test_period_without_dates_is_shown_in_the_sites_words(dec2, site_text, always_open):
+    """'채용시까지'는 뽑히면 바로 닫힌다. 예전에는 '상시'로 바꿔 적었다."""
     row = URGENT_ROW.split('<span class="td_receipt">')[0]
-    tail = '</span>\n<span class="td_rdtm number">26.12.02</span></span></li></ul>'
-    ref = row + '<span class="td_receipt"><span class="text">공고문참조</span>' + tail
-    always = row + '<span class="td_receipt"><span class="text">채용시까지</span>' + tail
-    [a] = scraper.parse_job_list(ref)
-    [b] = scraper.parse_job_list(always)
-    assert (a["period"], a["always_open"], a["d_day"]) == ("공고문참조", False, None)
-    assert (b["period"], b["always_open"]) == ("", True)
+    [j] = scraper.parse_job_list(row + f'<span class="td_receipt"><span class="text">{site_text}</span></span>\n'
+                                 '<span class="td_rdtm number">26.12.02</span></span></li></ul>')
+    assert (j["period"], j["always_open"], j["d_day"]) == (site_text, always_open, None)
+    assert f"> 📅 `{site_text}`" in scraper._job_block(j)["text"]["text"].split("\n"), "같은 뜻을 두 번 적거나 바꿔 적었다"
+
+
+def test_items_queued_before_this_change_still_say_always_open():
+    assert "> 📅 `상시`" in scraper._job_block(make_job(1, always_open=True))["text"]["text"]
 
 
 def test_parse_job_list_detects_always_open(job_list_html):

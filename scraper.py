@@ -232,6 +232,20 @@ def save_seen(seen: list[str]) -> None:
     atomic_write_json(SEEN_FILE, seen[-MAX_SEEN:])
 
 
+def refresh_seen(seen: list[str], jobs: list[dict]) -> None:
+    """오래된 쪽 기록 중 지금 목록에 있는 ID를 뒤로 옮긴다.
+
+    기록은 앞에서부터 버린다. 몇 달씩 열려 있는 공고는 목록에 계속 있어도 기록에서는 가장 오래된
+    축이라, 옮겨 두지 않으면 MAX_SEEN을 넘는 순간 잊혀 다음 실행에서 신규로 다시 나간다.
+    """
+    listed = {j["id"] for j in jobs}
+    stale = [i for i in seen[:-(MAX_SEEN // 2)] if i in listed]
+    if stale:
+        moved = set(stale)
+        seen[:] = [i for i in seen if i not in moved] + stale
+        save_seen(seen)   # 새 공고가 없는 실행에서도 순서를 남겨야 한다
+
+
 def load_tracked() -> dict:
     """마감 리마인더용 추적 상태. {job_id: {...}}"""
     return _read_json(TRACKED_FILE, dict, "tracked_jobs.json")
@@ -504,8 +518,10 @@ def parse_job_row(li) -> Optional[dict]:
 
     # 상시채용 여부 (접수 기간 텍스트에 '상시' 등이 들어가는 경우)
     always_open = any(k in receipt_text for k in ("상시", "수시", "채용시"))
-    if not period and receipt_text and not always_open:
-        period = receipt_text   # '공고문참조' 같은 안내는 그대로 보여 준다 (상시는 배지로 표시)
+    if not period and receipt_text:
+        # '공고문참조', '채용시까지', '상시' 같은 안내는 사이트 표현 그대로 보여 준다. '채용시까지'는 뽑히면
+        # 바로 닫히는 공고라 '상시'로 바꿔 적으면 천천히 지원해도 되는 것처럼 읽힌다.
+        period = receipt_text
 
     # 등록/수정일. 누락 보충 때 어디까지 읽을지 판단하는 데 쓴다.
     registered_el = li.find("span", class_="td_rdtm")
@@ -867,6 +883,10 @@ def matches_filters(job: dict, include: list[str], exclude: list[str]) -> bool:
     return True
 
 
+def is_closed(job: dict) -> bool:
+    return not job.get("always_open") and job.get("d_day") is not None and job["d_day"] < 0
+
+
 def sort_key(job: dict):
     """마감 임박 순 → 그 외는 뒤로. 동률은 ID 내림차순(최신 먼저)으로 안정화."""
     d = job.get("d_day")
@@ -913,8 +933,9 @@ def _job_block(job: dict) -> dict:
     """공고 한 건을 Slack 섹션 블록으로. (기존 포맷 유지 + 정보 보강)"""
     lines = [f"> *<{job['url']}|{_link_label(job['title'])}>*"]
 
-    badge = d_day_label(job)
     period = _code(job.get("period", ""))
+    # 마감일이 없는 공고는 기간 칸의 사이트 표현이 곧 상태다. 배지를 덧붙이지 않는다.
+    badge = "" if period and job.get("always_open") else d_day_label(job)
     when = "  ｜  ".join(f"`{x}`" for x in (period, badge) if x)
     # 수집이 막힌 동안 올라와 늦게 찾은 공고는 언제 올라온 것인지 밝힌다.
     late = _registered_label(job) if job.get("late") else ""
@@ -1336,6 +1357,8 @@ def adopt_replaced_channel(outbox: dict, urls: list[str]) -> None:
     gone, added = [k for k in channels if k not in live], [k for k in live if k not in channels]
     if len(gone) == 1 and len(added) == 1:
         channels[added[0]] = channels.pop(gone[0])
+        for it in channels[added[0]]["pending"]:
+            it["queued"] = _today_kst().date().isoformat()   # 죽은 웹훅 뒤에서 보낸 날은 보관 기한에서 뺀다
         n = len(channels[added[0]]["pending"])
         if n:
             log(f"웹훅이 교체되어 밀린 {n}건을 새 웹훅(#{added[0][:8]})으로 옮깁니다.")
@@ -1678,6 +1701,8 @@ def build_health_message(action: str, health: dict) -> dict:
         hours = int(outage_hours(health))
         text = (f"🚨 *하이브레인 공고 수집이 {hours}시간째 성공하지 못했습니다.*\n"
                 f"그동안 새 공고를 확인하지 못합니다. 수집이 되살아나면 그사이 올라온 진행 중 공고를 모아서 보냅니다.\n"
+                f"• 그사이 올라왔다가 마감되는 공고는 보내지 못합니다. 급하면 "
+                f"<{BASE_URL}/recruitment/recruits?listType=D3NEW|사이트에서 최근 공고를 직접 확인>해 주세요.\n"
                 f"• 원인: {mrk(health.get('last_error', ''), 300)}\n"
                 f"• 마지막 성공: {last_ok}  ｜  연속 실패 {health['consecutive_failures']}회  ｜  {success_rate(health)}")
         color = "#e01e5a"
@@ -1789,10 +1814,17 @@ MODES = ("live", "dry-run", "test-message")
 
 def run_dry(jobs: list[dict], seen: list[str], outbox: dict, summary: dict) -> None:
     """보내지 않고, 상태도 바꾸지 않고, 무엇을 보낼지만 보여준다. (상세 요청도 하지 않는다)"""
-    known = set(seen) | queued_new_ids(outbox)
-    new = sorted((j for j in jobs if j["id"] not in known), key=sort_key)
-    summary.update(new=len(new), queued=min(len(new), run_capacity()),
+    waiting = queued_new_ids(outbox)
+    known = set(seen) | waiting
+    found = sorted((j for j in jobs if j["id"] not in known), key=sort_key)
+    include, exclude = _env_list("JOB_INCLUDE_KEYWORDS"), _env_list("JOB_EXCLUDE_KEYWORDS")
+    new = [j for j in found if matches_filters(j, include, exclude) and not is_closed(j)]
+    summary.update(new=len(found), filtered=len(found) - len(new), queued=min(len(new), run_capacity()),
                    deferred=max(0, len(new) - run_capacity()))
+    if len(new) < len(found):
+        log(f"[드라이런] 키워드·마감으로 {len(found) - len(new)}건 제외 (상세를 읽지 않으므로 키워드는 제목으로만 검사)")
+    if waiting:
+        log(f"[드라이런] 이미 대기열에 있는 {len(waiting)}건은 미리보기에 넣지 않습니다. 실제 실행에서는 함께 나갑니다.")
     log(f"[드라이런] 신규 {len(new)}건 — 이번 실행이라면 채널당 최대 {run_capacity()}건을 보냅니다.")
     for i, batch in enumerate(chunk(new[:run_capacity()], per_message()), 1):
         msg = build_slack_message(batch, total=min(len(new), run_capacity()), part=i,
@@ -1804,10 +1836,20 @@ def run_dry(jobs: list[dict], seen: list[str], outbox: dict, summary: dict) -> N
 
 
 def run_test_message(jobs: list[dict], urls: list[str], summary: dict) -> bool:
-    """샘플 공고로 실제 메시지를 한 번 보낸다. 상태는 바꾸지 않는다."""
+    """샘플 공고로 실제 메시지를 한 번 보낸다. 상태는 바꾸지 않는다.
+
+    목록을 못 가져왔으면(jobs가 비면) 만들어 둔 예시로 보낸다. 웹훅을 새로 만들었을 때 확인하는 수단인데,
+    사이트가 막는 날이 더 많아 목록에 기대면 정작 필요할 때 쓸 수 없다.
+    """
     sample = sorted(jobs, key=sort_key)[:per_message()]
+    if sample:
+        enrich_jobs(sample)
+    else:
+        today = _today_kst()
+        end = (today + timedelta(days=7)).strftime("%y.%m.%d")
+        sample = [{"id": "0", "title": "예시 공고 (실제 공고가 아닙니다)", "end_date": end, "d_day": 7,
+                   "period": f"{today:%y.%m.%d} ~ {end}", "url": f"{BASE_URL}/recruitment/recruits?listType=D3NEW"}]
     log(f"[테스트 메시지] 공고 {len(sample)}건을 샘플로 Slack에 전송합니다.")
-    enrich_jobs(sample)
     msg = build_slack_message(sample, title=f"🧪 [테스트] 하이브레인 신규 채용 {len(sample)}건")
     delivered, total = send_to_slack(msg, urls)
     summary["delivered"] = {"테스트": delivered}
@@ -1821,6 +1863,7 @@ def run_live(jobs: list[dict], fetch_ok: bool, urls: list[str], seen: list[str],
     on_queued는 대기열이 디스크에 저장된 직후, 전송 전에 불린다.
     """
     today = _today_kst().date().isoformat()
+    refresh_seen(seen, jobs)
 
     # 1) 신규 공고 선별: seen에도 없고 대기열에도 없는 것.
     #    전부 대기열에 넣는다. 한 번에 몇 건을 보낼지는 대기열(drain)이 조절한다.
@@ -1843,7 +1886,7 @@ def run_live(jobs: list[dict], fetch_ok: bool, urls: list[str], seen: list[str],
     if include or exclude:
         log(f"키워드 필터 적용: {len(kept)}/{len(claimed)}건 통과")
     # 이미 마감된 공고는 알리지 않는다. (목록에는 며칠 더 남아 있는 경우가 있다)
-    closed = [j for j in kept if not j.get("always_open") and j.get("d_day") is not None and j["d_day"] < 0]
+    closed = [j for j in kept if is_closed(j)]
     if closed:
         log(f"이미 마감된 공고 {len(closed)}건은 알리지 않습니다.")
     kept = [j for j in kept if j not in closed]
@@ -1939,10 +1982,11 @@ def main(argv: Optional[list[str]] = None) -> int:
         try:
             jobs = scrape_jobs()
         except FetchError as e:
+            jobs = []
             summary.update(fetch_error=str(e))
-            summary["problems"].append(f"공고 수집 실패: {e}")
-            return finish(1)
-        summary.update(fetch_ok=True, collected=len(jobs))
+            warn(f"공고 수집 실패: {e} — 예시 공고로 Slack 연결만 확인합니다.")
+        else:
+            summary.update(fetch_ok=True, collected=len(jobs))
         return finish(0 if run_test_message(jobs, urls, summary) else 1)
 
     try:
