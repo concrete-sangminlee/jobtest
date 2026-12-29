@@ -127,6 +127,21 @@ def test_reissued_webhook_inherits_unsent_queue(env, monkeypatch, fetch_works):
     assert set(env.slack.ids_to(C)) == {"1", "2", "3", "4", "5"} | ({"9"} if fetch_works else set())
 
 
+def test_time_behind_a_dead_webhook_does_not_count_as_waiting(env, monkeypatch):
+    """보관 기한 마지막 날에 바꾸면, 하루 만에 다 못 보낸 공고가 옮기자마자 버려졌다."""
+    import datetime as dt
+    old = [{"kind": "new", "id": str(i), "queued": "2026-11-09", "job": job(i)} for i in range(1, 248)]
+    old[0]["job"]["end_date"] = "26.11.11"                          # 그사이 정말 마감된 공고
+    (env.dir / "outbox.json").write_text(json.dumps(
+        {"version": 1, "channels": {scraper.channel_key(A): {"pending": old}}}))
+    monkeypatch.setenv("SLACK_WEBHOOK_URL", C)
+    env.run()
+    monkeypatch.setattr(scraper, "_today_kst", lambda: dt.datetime(2026, 11, 13, tzinfo=scraper.KST))
+    env.run()
+    env.run()
+    assert sorted(map(int, env.slack.ids_to(C))) == list(range(2, 248))
+
+
 def test_adding_or_removing_a_channel_moves_nothing(env, monkeypatch):
     env.slack.script[A] = [Resp(500, "")] * 30
     env.site["jobs"] = [job(i) for i in range(1, 4)]

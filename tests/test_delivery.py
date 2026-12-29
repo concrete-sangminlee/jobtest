@@ -35,6 +35,23 @@ class Resp:
         self.headers = headers or {}
 
 
+def check_payload(message):
+    """Slack이 invalid_blocks로 거부할 메시지는 가짜 Slack도 거부한다.
+
+    이 봇이 쓰는 블록 종류만 안다. 새 종류를 쓰게 되면 여기에 규칙을 더한다.
+    """
+    [att] = message["attachments"]
+    assert att["fallback"] and att["color"].startswith("#") and len(att["blocks"]) <= scraper.SLACK_MAX_BLOCKS
+    for b in att["blocks"]:
+        assert b["type"] in ("section", "context", "divider", "actions")
+        texts = [b["text"]] if b["type"] == "section" else b["elements"] if b["type"] == "context" else []
+        assert all(t["type"] == "mrkdwn" and 0 < len(t["text"]) <= 3000 for t in texts)
+        buttons = b["elements"] if b["type"] == "actions" else [b["accessory"]] if "accessory" in b else []
+        for x in buttons:
+            assert x["type"] == "button" and x["url"].startswith("https://")
+            assert x["text"]["type"] == "plain_text" and 0 < len(x["text"]["text"]) <= 75
+
+
 class FakeSlack:
     """웹훅별 응답을 지정할 수 있는 가짜 Slack. 보낸 메시지를 기록한다."""
 
@@ -46,6 +63,7 @@ class FakeSlack:
     def __call__(self, url, json=None, **_kw):
         if self.on_post:
             self.on_post(url, json)
+        check_payload(json)
         self.posts.append((url, json))
         rule = self.script.get(url)
         if callable(rule):
