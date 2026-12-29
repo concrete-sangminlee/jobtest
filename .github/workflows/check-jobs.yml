@@ -2,10 +2,12 @@ name: Check hibrain.net Job Postings
 
 on:
   schedule:
-    # GitHub Actions cron은 UTC 기준. 실제 시작은 몇 시간씩 늦어질 수 있다(보장 없음).
-    - cron: "7 0 * * *"  # 09:07 KST (예정 시각)
-    - cron: "7 5 * * *"  # 14:07 KST
-    - cron: "7 10 * * *" # 19:07 KST
+    # GitHub Actions cron은 UTC 기준이고 시작 시각은 보장되지 않는다. 이 저장소에서는 늘 늦게 시작한다
+    # (2026-10~11 실측 123회: 3.5~10.5시간, 중앙값 6.3시간). 그래서 받고 싶은 시각보다 앞당겨 적는다.
+    # 세 번째는 원래 19:07 KST였는데 실제로는 새벽 1~3시에 돌아 공고가 한밤중에 갔다.
+    - cron: "7 0 * * *"  # 09:07 KST → 실제로는 오후 2~3시쯤
+    - cron: "7 5 * * *"  # 14:07 KST → 실제로는 저녁 8~11시쯤
+    - cron: "7 20 * * *" # 05:07 KST → 오전에 돌 것으로 예상 (지연이 사라지면 05시에 돈다)
   workflow_dispatch:
     inputs:
       mode:
