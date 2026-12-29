@@ -246,6 +246,6 @@ python scraper.py --mode dry-run            # 실제 사이트에서 가져와 �
 | `.github/workflows/test.yml` | push·PR마다 린트와 테스트 |
 | `.github/workflows/keepalive.yml` | 예약 워크플로 비활성화 방지 |
 
-Python 패키지(`requirements*.txt`의 `==`)와 GitHub 액션(커밋 SHA)은 정확히 고정한다. 무인 실행이
+실행에 쓰는 Python 패키지(`requirements.txt`의 `==`, 간접 의존성까지)와 GitHub 액션(커밋 SHA)은 정확히 고정한다. 무인 실행이
 검증하지 않은 새 버전을 받지 않게 하기 위해서다. 고정이 낡지 않도록 Dependabot이 매달 갱신
 PR을 연다(`.github/dependabot.yml`). 그 PR은 시크릿 없이 `Tests`만 돌리고, 머지는 사람이 한다.
